@@ -1,0 +1,75 @@
+package slayboiy.Task_Management.System.controller;
+
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import slayboiy.Task_Management.System.Task;
+import slayboiy.Task_Management.System.service.TaskService;
+
+import java.util.List;
+
+
+@RestController
+@RequestMapping("/tasks")
+public class TaskController {
+    public final TaskService taskService;
+
+    private static final Logger log =  LoggerFactory.getLogger(TaskController.class);
+
+    public TaskController (TaskService taskService){
+        this.taskService = taskService;
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Task> getTaskById(
+            @PathVariable("id") Long id
+    ) {
+        log.info("Called getTaskById: id ={}", id);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(taskService.getTaskById(id));
+    }
+
+    @GetMapping()
+    public ResponseEntity<List<Task>> getAllTasks() {
+        log.info("Called getAllTasks");
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(taskService.findAllTask());
+    }
+
+    @PostMapping()
+    public ResponseEntity<Task> createTask(
+            @RequestBody Task taskToCreate
+    ) {
+        log.info("Called createTask");
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(taskService.createTask(taskToCreate));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Task> updateTask(
+            @PathVariable("id") Long id,
+            @RequestBody Task taskToUpdate
+    ) {
+        log.info("Called updateTask id={}, taskToUpdate={}",
+                id, taskToUpdate);
+
+        var updated = taskService.updateTask(id, taskToUpdate);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(updated);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteTask(
+            @PathVariable("id") Long id
+    ) {
+        log.info("Called deleteTask id={}", id);
+        taskService.deleteTask(id);
+        return ResponseEntity.status(HttpStatus.OK).build();
+    }
+
+
+
+}
