@@ -3,15 +3,10 @@ package slayboiy.Task_Management.System.service;
 
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
-import slayboiy.Task_Management.System.Task;
-import slayboiy.Task_Management.System.TaskPriority;
-import slayboiy.Task_Management.System.TaskStatus;
+import slayboiy.Task_Management.System.*;
 
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.NoSuchElementException;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 
 @Service
@@ -19,21 +14,41 @@ public class TaskService {
     private final Map<Long, Task> taskMap;
     private final AtomicLong idCounter;
 
-    public TaskService() {
+    private final TaskRepository repository;
+
+    public TaskService(TaskRepository repository) {
+        this.repository = repository;
         taskMap = new HashMap<>();
         idCounter = new AtomicLong();
+
+    }
+
+    public Task toDomainTask(TaskEntity task) {
+        return new Task(
+                task.getId(),
+                task.getCreatorId(),
+                task.getAssignedUserId(),
+                task.getStatus(),
+                task.getCreateDateTime(),
+                task.getDeadlineDate(),
+                task.getPriority()
+        );
     }
 
 
     public Task getTaskById(Long id) {
-        if (!taskMap.containsKey(id)){
-            throw new EntityNotFoundException("Not found task by id = " + id);
-        }
-        return taskMap.get(id);
+        TaskEntity entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException(
+                "Not found task by id = " + id));
+
+        return toDomainTask(entity);
     }
 
     public List<Task> findAllTask() {
-        return taskMap.values().stream().toList();
+        List <TaskEntity> allEntities = repository.findAll();
+
+        return allEntities.stream()
+                .map(this::toDomainTask
+                ).toList();
     }
 
     public Task createTask(Task taskToCreate) {
@@ -43,8 +58,8 @@ public class TaskService {
         if (taskToCreate.status() != null){
             throw new IllegalArgumentException("Status should be empty");
         }
-        var newTask = new Task(
-                idCounter.incrementAndGet(),
+        var entityToSave = new TaskEntity(
+                null,
                 taskToCreate.creatorId(),
                 taskToCreate.assignedUserId(),
                 TaskStatus.CREATED,
@@ -52,20 +67,19 @@ public class TaskService {
                 taskToCreate.deadlineDate(),
                 taskToCreate.priority()
         );
-        taskMap.put(newTask.id(), newTask);
-        return newTask;
+        var savedEntity = repository.save(entityToSave);
+
+        return toDomainTask(savedEntity);
     }
 
     public Task updateTask(Long id, Task taskToUpdate) {
-        if(!taskMap.containsKey(id)){
-            throw new EntityNotFoundException("Not found task by id = " + id);
+        var entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException(
+                "Not found task by id = " + id));
+        if (entity.getStatus() == TaskStatus.DONE && taskToUpdate.status() != TaskStatus.IN_PROGRESS) {
+            throw new IllegalStateException("Cannot change task status from " + entity.getStatus() + "to " + taskToUpdate);
         }
-        var task = taskMap.get(id);
-        if (task.status() == TaskStatus.DONE && taskToUpdate.status() != TaskStatus.IN_PROGRESS) {
-            throw new IllegalStateException("Cannot change task status from " + task.status() + "to " + taskToUpdate);
-        }
-        var updateTask = new Task(
-                task.id(),
+        var updateTask = new TaskEntity(
+                null,
                 taskToUpdate.creatorId(),
                 taskToUpdate.assignedUserId(),
                 taskToUpdate.status(),
@@ -73,15 +87,47 @@ public class TaskService {
                 taskToUpdate.deadlineDate(),
                 taskToUpdate.priority()
         );
-        taskMap.put(task.id(), updateTask);
-        return updateTask;
+
+        var savedToEntity = repository.save(updateTask);
+        return toDomainTask(savedToEntity);
     }
 
 
     public void deleteTask(Long id) {
-        if(!taskMap.containsKey(id)){
+        if(!repository.existsById(id)){
             throw new EntityNotFoundException("Not found task by id = " + id);
         }
-        taskMap.remove(id);
+        repository.deleteById(id);
+    }
+
+    public Task startTask(Long id) {
+        var taskEntity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException(
+                "Not found task by id = " + id));
+        if (taskEntity.getAssignedUserId() == null) {
+            throw new IllegalArgumentException("Cannot start task: assignedUserId must not be null");
+        }
+        if (!validUser(taskEntity.getAssignedUserId())){
+            throw new IllegalArgumentException(String.format(
+                    "Task limit exceeded: user (ID: %d) cannot have more than 5 active tasks concurrently.",
+                    taskEntity.getAssignedUserId()));
+        }
+        taskEntity.setStatus(TaskStatus.IN_PROGRESS);
+        repository.save(taskEntity);
+        return toDomainTask(taskEntity);
+    }
+
+    private boolean validUser(Long Id) {
+        var allTask = repository.findAll();
+        long counter = 0;
+
+        for (TaskEntity existingTask: allTask) {
+            if (existingTask.getStatus() == TaskStatus.IN_PROGRESS && Objects.equals(existingTask.getAssignedUserId(), Id)){
+                counter++;
+                if (counter > 4){
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 }

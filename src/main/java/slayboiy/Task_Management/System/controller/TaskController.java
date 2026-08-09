@@ -70,6 +70,18 @@ public class TaskController {
         return ResponseEntity.status(HttpStatus.OK).build();
     }
 
+    @PostMapping("/{id}/start")
+    public ResponseEntity<Task> startTask(
+            @PathVariable("id") Long id
+    ) {
+        log.info("Called startTask id={}", id);
+        var started = taskService.startTask(id);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(started);
+    }
+
+
+
 
 
 }
