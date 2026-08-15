@@ -31,7 +31,8 @@ public class TaskService {
                 task.getStatus(),
                 task.getCreateDateTime(),
                 task.getDeadlineDate(),
-                task.getPriority()
+                task.getPriority(),
+                task.getDoneDateTime()
         );
     }
 
@@ -65,7 +66,8 @@ public class TaskService {
                 TaskStatus.CREATED,
                 taskToCreate.createDateTime(),
                 taskToCreate.deadlineDate(),
-                taskToCreate.priority()
+                taskToCreate.priority(),
+                taskToCreate.doneDateTime()
         );
         var savedEntity = repository.save(entityToSave);
 
@@ -85,7 +87,8 @@ public class TaskService {
                 taskToUpdate.status(),
                 taskToUpdate.createDateTime(),
                 taskToUpdate.deadlineDate(),
-                taskToUpdate.priority()
+                taskToUpdate.priority(),
+                taskToUpdate.doneDateTime()
         );
 
         var savedToEntity = repository.save(updateTask);
@@ -129,5 +132,21 @@ public class TaskService {
             }
         }
         return true;
+    }
+
+    public Task doneTask(Long id) {
+        var taskEntity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException(
+                "Not found task by id = " + id));
+        if (taskEntity.getAssignedUserId() == null){
+            throw new IllegalArgumentException("Cannot done task: assignedUserId must not be null");
+        }
+        if (taskEntity.getDeadlineDate() == null){
+            throw new IllegalArgumentException("Cannot done task:  getDeadlineDate must not be null");
+        }
+        taskEntity.setStatus(TaskStatus.DONE);
+        taskEntity.setDoneDateTime(LocalDateTime.now());
+        repository.save(taskEntity);
+
+        return toDomainTask(taskEntity);
     }
 }

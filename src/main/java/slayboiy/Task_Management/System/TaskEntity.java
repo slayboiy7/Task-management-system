@@ -33,6 +33,11 @@ public class TaskEntity {
     @Column(name = "priority")
     private TaskPriority priority;
 
+    @Column(name = "done_date_time")
+    private LocalDateTime doneDateTime;
+
+
+
     public TaskEntity() {
 
     }
@@ -44,7 +49,8 @@ public class TaskEntity {
             TaskStatus status,
             LocalDateTime createDateTime,
             LocalDateTime deadlineDate,
-            TaskPriority priority) {
+            TaskPriority priority,
+            LocalDateTime doneDateTime) {
         this.id = id;
         this.creatorId = creatorId;
         this.assignedUserId = assignedUserId;
@@ -52,6 +58,7 @@ public class TaskEntity {
         this.createDateTime = createDateTime;
         this.deadlineDate = deadlineDate;
         this.priority = priority;
+        this.doneDateTime = doneDateTime;
     }
 
     public void setId(Long id) {
@@ -107,7 +114,10 @@ public class TaskEntity {
     }
 
     public TaskPriority getPriority() {
-        return priority;
-    }
+        return priority;}
+
+    public void setDoneDateTime(LocalDateTime doneDateTime) {this.doneDateTime = doneDateTime; }
+
+    public LocalDateTime getDoneDateTime() {return doneDateTime;}
 }
 

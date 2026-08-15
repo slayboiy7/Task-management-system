@@ -1,15 +1,31 @@
 package slayboiy.Task_Management.System;
 
+import jakarta.annotation.Priority;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Future;
+
 import java.time.LocalDateTime;
 
 public record Task(
     Long id,
+
+    @NotNull
     Long creatorId,
+
     Long assignedUserId,
+
     TaskStatus status,
+
     LocalDateTime createDateTime,
+
+    @NotNull
+    @Future
     LocalDateTime deadlineDate,
-    TaskPriority priority
+
+    @NotNull
+    TaskPriority priority,
+
+    LocalDateTime doneDateTime
 )
 {
 

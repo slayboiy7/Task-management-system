@@ -1,6 +1,7 @@
 package slayboiy.Task_Management.System.controller;
 
 
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -41,7 +42,7 @@ public class TaskController {
 
     @PostMapping()
     public ResponseEntity<Task> createTask(
-            @RequestBody Task taskToCreate
+            @RequestBody @Valid Task taskToCreate
     ) {
         log.info("Called createTask");
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -51,7 +52,7 @@ public class TaskController {
     @PutMapping("/{id}")
     public ResponseEntity<Task> updateTask(
             @PathVariable("id") Long id,
-            @RequestBody Task taskToUpdate
+            @RequestBody @Valid Task taskToUpdate
     ) {
         log.info("Called updateTask id={}, taskToUpdate={}",
                 id, taskToUpdate);
@@ -78,6 +79,16 @@ public class TaskController {
         var started = taskService.startTask(id);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(started);
+    }
+
+    @PostMapping("{id}/complete")
+    public ResponseEntity<Task> doneTask(
+            @PathVariable("id") Long id
+    ){
+        log.info("Called doneTask id={}", id);
+        var done = taskService.doneTask(id);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(done);
     }
 
 
