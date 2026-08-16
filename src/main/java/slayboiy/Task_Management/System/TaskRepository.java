@@ -1,7 +1,35 @@
 package slayboiy.Task_Management.System;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
 
 public interface TaskRepository extends JpaRepository<TaskEntity,Long> {
+
+    @Query("""
+SELECT r.id from TaskEntity r
+WHERE r.assignedUserId = :assignedUserId AND r.status = :status
+""")
+    List<Long> getActiveUserTasks(
+            @Param("assignedUserId") Long  assignedUserId,
+            @Param("status") TaskStatus status);
+
+    @Query("""
+SELECT r from TaskEntity r
+WHERE (:assignedUserId IS NULL OR r.assignedUserId = :assignedUserId) AND 
+(:creatorId IS NULL OR r.creatorId = :creatorId) AND
+(:status IS NULL OR r.status = :status) AND 
+(:priority IS NULL OR r.priority = :priority)
+""")
+    List<TaskEntity> searchAllByFilter(
+            @Param("assignedUserId") Long assignedUserId,
+            @Param("creatorId") Long creatorId,
+            @Param("status") TaskStatus status,
+            @Param("priority") TaskPriority priority,
+            Pageable pageable
+    );
 
 }

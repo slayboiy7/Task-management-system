@@ -8,6 +8,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import slayboiy.Task_Management.System.Task;
+import slayboiy.Task_Management.System.TaskPriority;
+import slayboiy.Task_Management.System.TaskSearchFilter;
+import slayboiy.Task_Management.System.TaskStatus;
 import slayboiy.Task_Management.System.service.TaskService;
 
 import java.util.List;
@@ -34,10 +37,26 @@ public class TaskController {
     }
 
     @GetMapping()
-    public ResponseEntity<List<Task>> getAllTasks() {
+    public ResponseEntity<List<Task>> getAllTask(
+            @RequestParam(required = false) Long creatorId,
+            @RequestParam(required = false) Long assignedUserId,
+            @RequestParam(required = false) TaskStatus status,
+            @RequestParam(required = false) TaskPriority priority,
+            @RequestParam(defaultValue = "10") Integer pageSize,
+            @RequestParam(defaultValue = "0") Integer pageNumber
+
+    ) {
         log.info("Called getAllTasks");
+        var filter = new TaskSearchFilter(
+                creatorId,
+                assignedUserId,
+                status,
+                priority,
+                pageSize,
+                pageNumber
+        );
         return ResponseEntity.status(HttpStatus.OK)
-                .body(taskService.findAllTask());
+                .body(taskService.SearchAllByFilter(filter));
     }
 
     @PostMapping()

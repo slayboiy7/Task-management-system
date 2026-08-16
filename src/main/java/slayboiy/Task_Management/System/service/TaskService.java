@@ -2,54 +2,55 @@ package slayboiy.Task_Management.System.service;
 
 
 import jakarta.persistence.EntityNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import slayboiy.Task_Management.System.*;
+import slayboiy.Task_Management.System.controller.TaskController;
 
+import org.springframework.data.domain.Pageable;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class TaskService {
-    private final Map<Long, Task> taskMap;
-    private final AtomicLong idCounter;
-
+    private final TaskMapper mapper;
+    private static final Logger log =  LoggerFactory.getLogger(TaskController.class);
     private final TaskRepository repository;
 
-    public TaskService(TaskRepository repository) {
+    public TaskService(
+            TaskRepository repository,
+            TaskMapper mapper) {
         this.repository = repository;
-        taskMap = new HashMap<>();
-        idCounter = new AtomicLong();
-
+        this.mapper = mapper;
     }
-
-    public Task toDomainTask(TaskEntity task) {
-        return new Task(
-                task.getId(),
-                task.getCreatorId(),
-                task.getAssignedUserId(),
-                task.getStatus(),
-                task.getCreateDateTime(),
-                task.getDeadlineDate(),
-                task.getPriority(),
-                task.getDoneDateTime()
-        );
-    }
-
 
     public Task getTaskById(Long id) {
         TaskEntity entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException(
                 "Not found task by id = " + id));
 
-        return toDomainTask(entity);
+        return mapper.toDomain(entity);
     }
 
-    public List<Task> findAllTask() {
-        List <TaskEntity> allEntities = repository.findAll();
+    public List<Task> SearchAllByFilter(TaskSearchFilter filter) {
+        int pageSize = filter.pageSize();
+        int pageNumber = filter.pageNumber();
+
+        var pageable = Pageable
+                .ofSize(pageSize)
+                .withPage(pageNumber);
+
+        List <TaskEntity> allEntities = repository.searchAllByFilter(
+                filter.assignedUserId(),
+                filter.creatorId(),
+                filter.status(),
+                filter.priority(),
+                pageable
+        );
 
         return allEntities.stream()
-                .map(this::toDomainTask
-                ).toList();
+                .map(mapper::toDomain)
+                .toList();
     }
 
     public Task createTask(Task taskToCreate) {
@@ -59,19 +60,11 @@ public class TaskService {
         if (taskToCreate.status() != null){
             throw new IllegalArgumentException("Status should be empty");
         }
-        var entityToSave = new TaskEntity(
-                null,
-                taskToCreate.creatorId(),
-                taskToCreate.assignedUserId(),
-                TaskStatus.CREATED,
-                taskToCreate.createDateTime(),
-                taskToCreate.deadlineDate(),
-                taskToCreate.priority(),
-                taskToCreate.doneDateTime()
-        );
-        var savedEntity = repository.save(entityToSave);
+        var taskToSave = mapper.toEntity(taskToCreate);
+        taskToSave.setStatus(TaskStatus.CREATED);
 
-        return toDomainTask(savedEntity);
+        var savedTask= repository.save(taskToSave);
+        return mapper.toDomain(savedTask);
     }
 
     public Task updateTask(Long id, Task taskToUpdate) {
@@ -80,19 +73,11 @@ public class TaskService {
         if (entity.getStatus() == TaskStatus.DONE && taskToUpdate.status() != TaskStatus.IN_PROGRESS) {
             throw new IllegalStateException("Cannot change task status from " + entity.getStatus() + "to " + taskToUpdate);
         }
-        var updateTask = new TaskEntity(
-                null,
-                taskToUpdate.creatorId(),
-                taskToUpdate.assignedUserId(),
-                taskToUpdate.status(),
-                taskToUpdate.createDateTime(),
-                taskToUpdate.deadlineDate(),
-                taskToUpdate.priority(),
-                taskToUpdate.doneDateTime()
-        );
+        var taskToSave = mapper.toEntity(taskToUpdate);
+        taskToSave.setId(entity.getId());
 
-        var savedToEntity = repository.save(updateTask);
-        return toDomainTask(savedToEntity);
+        var savedToEntity = repository.save(taskToSave);
+        return mapper.toDomain(savedToEntity);
     }
 
 
@@ -116,22 +101,16 @@ public class TaskService {
         }
         taskEntity.setStatus(TaskStatus.IN_PROGRESS);
         repository.save(taskEntity);
-        return toDomainTask(taskEntity);
+        return mapper.toDomain(taskEntity);
     }
 
     private boolean validUser(Long Id) {
-        var allTask = repository.findAll();
-        long counter = 0;
-
-        for (TaskEntity existingTask: allTask) {
-            if (existingTask.getStatus() == TaskStatus.IN_PROGRESS && Objects.equals(existingTask.getAssignedUserId(), Id)){
-                counter++;
-                if (counter > 4){
-                    return false;
-                }
-            }
+        List<Long> activeUserTasksId = repository.getActiveUserTasks(Id, TaskStatus.IN_PROGRESS);
+        if (activeUserTasksId.size() < 5){
+            return true;
         }
-        return true;
+        log.info("Task limit exceeded (> 4): ids={}", activeUserTasksId);
+        return false;
     }
 
     public Task doneTask(Long id) {
@@ -147,6 +126,6 @@ public class TaskService {
         taskEntity.setDoneDateTime(LocalDateTime.now());
         repository.save(taskEntity);
 
-        return toDomainTask(taskEntity);
+        return mapper.toDomain(taskEntity);
     }
 }
