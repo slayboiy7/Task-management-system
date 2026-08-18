@@ -31,3 +31,12 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### React & Vite (Frontend) ###
+node_modules/
+task-management-frontend/node_modules/
+dist/
+dist-ssr/
+*.local
+.env.local
+.eslintcache

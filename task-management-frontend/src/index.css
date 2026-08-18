@@ -1,0 +1,103 @@
+:root {
+  /* Zen Minimalist Colors */
+  --bg-app: #f4f5f1; /* Light beige/gray background */
+  --bg-sidebar: #ffffff;
+  --bg-card: #ffffff;
+  --bg-column: #eef0ea; /* Slightly darker than app background for columns */
+  
+  --primary: #719c81; /* Sage green */
+  --primary-hover: #5d836a;
+  
+  --text-main: #2d3748;
+  --text-muted: #718096;
+  
+  --border-light: #e2e8f0;
+  
+  /* Status/Priority Tags */
+  --tag-green-bg: #e6f4ea;
+  --tag-green-text: #3182ce; /* Using blue text on green? Actually let's use green on green */
+  --tag-red-bg: #fce8e8;
+  --tag-red-text: #c53030;
+  --tag-yellow-bg: #fefcbf;
+  --tag-yellow-text: #b7791f;
+
+  font-family: 'Inter', system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button {
+  border-radius: 8px;
+  border: 1px solid transparent;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  font-family: inherit;
+  background-color: var(--primary);
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+button:hover {
+  background-color: var(--primary-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px rgba(113, 156, 129, 0.2);
+}
+
+button:active {
+  transform: translateY(0);
+}
+
+button.outline {
+  background-color: transparent;
+  border: 1px solid var(--border-light);
+  color: var(--text-main);
+}
+
+button.outline:hover {
+  background-color: #f7fafc;
+  box-shadow: none;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background: #ffffff;
+  color: var(--text-main);
+  font-family: inherit;
+  margin-bottom: 1rem;
+  transition: border-color 0.2s;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(113, 156, 129, 0.1);
+}
+
+label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}

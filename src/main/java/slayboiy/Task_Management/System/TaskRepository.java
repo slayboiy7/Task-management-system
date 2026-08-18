@@ -7,6 +7,8 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+
 public interface TaskRepository extends JpaRepository<TaskEntity,Long> {
 
     @Query("""
@@ -24,7 +26,7 @@ WHERE (:assignedUserId IS NULL OR r.assignedUserId = :assignedUserId) AND
 (:status IS NULL OR r.status = :status) AND 
 (:priority IS NULL OR r.priority = :priority)
 """)
-    List<TaskEntity> searchAllByFilter(
+    Page<TaskEntity> searchAllByFilter(
             @Param("assignedUserId") Long assignedUserId,
             @Param("creatorId") Long creatorId,
             @Param("status") TaskStatus status,

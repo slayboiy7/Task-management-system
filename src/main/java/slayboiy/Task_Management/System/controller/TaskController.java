@@ -14,10 +14,12 @@ import slayboiy.Task_Management.System.TaskStatus;
 import slayboiy.Task_Management.System.service.TaskService;
 
 import java.util.List;
+import org.springframework.data.domain.Page;
 
 
 @RestController
 @RequestMapping("/tasks")
+@CrossOrigin(origins = "*")
 public class TaskController {
     public final TaskService taskService;
 
@@ -37,7 +39,7 @@ public class TaskController {
     }
 
     @GetMapping()
-    public ResponseEntity<List<Task>> getAllTask(
+    public ResponseEntity<Page<Task>> getAllTask(
             @RequestParam(required = false) Long creatorId,
             @RequestParam(required = false) Long assignedUserId,
             @RequestParam(required = false) TaskStatus status,
@@ -55,8 +57,10 @@ public class TaskController {
                 pageSize,
                 pageNumber
         );
-        return ResponseEntity.status(HttpStatus.OK)
-                .body(taskService.SearchAllByFilter(filter));
+        Page<Task> tasks = taskService.SearchAllByFilter(filter);
+        return ResponseEntity.ok()
+                .header("X-Total-Count", String.valueOf(tasks.getTotalElements()))
+                .body(tasks);
     }
 
     @PostMapping()

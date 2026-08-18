@@ -13,6 +13,12 @@ public class TaskEntity {
     @Column(name = "id")
     private Long id;
 
+    @Column(name = "title")
+    private String title;
+
+    @Column(name = "description")
+    private String description;
+
     @Column(name = "creator_id")
     private Long creatorId;
 
@@ -36,7 +42,8 @@ public class TaskEntity {
     @Column(name = "done_date_time")
     private LocalDateTime doneDateTime;
 
-
+    @Column(name = "start_date_time")
+    private LocalDateTime startDateTime;
 
     public TaskEntity() {
 
@@ -44,14 +51,19 @@ public class TaskEntity {
 
     public TaskEntity(
             Long id,
+            String title,
+            String description,
             Long creatorId,
             Long assignedUserId,
             TaskStatus status,
             LocalDateTime createDateTime,
             LocalDateTime deadlineDate,
             TaskPriority priority,
-            LocalDateTime doneDateTime) {
+            LocalDateTime doneDateTime,
+            LocalDateTime startDateTime) {
         this.id = id;
+        this.title = title;
+        this.description = description;
         this.creatorId = creatorId;
         this.assignedUserId = assignedUserId;
         this.status = status;
@@ -59,6 +71,23 @@ public class TaskEntity {
         this.deadlineDate = deadlineDate;
         this.priority = priority;
         this.doneDateTime = doneDateTime;
+        this.startDateTime = startDateTime;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 
     public void setId(Long id) {
@@ -119,5 +148,9 @@ public class TaskEntity {
     public void setDoneDateTime(LocalDateTime doneDateTime) {this.doneDateTime = doneDateTime; }
 
     public LocalDateTime getDoneDateTime() {return doneDateTime;}
+
+    public void setStartDateTime(LocalDateTime startDateTime) {this.startDateTime = startDateTime; }
+
+    public LocalDateTime getStartDateTime() {return startDateTime;}
 }
 

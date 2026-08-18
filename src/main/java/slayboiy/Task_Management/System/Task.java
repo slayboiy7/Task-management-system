@@ -8,6 +8,10 @@ import java.time.LocalDateTime;
 
 public record Task(
     Long id,
+    @NotNull
+    String title,
+
+    String description,
 
     @NotNull
     Long creatorId,
@@ -25,7 +29,9 @@ public record Task(
     @NotNull
     TaskPriority priority,
 
-    LocalDateTime doneDateTime
+    LocalDateTime doneDateTime,
+
+    LocalDateTime startDateTime
 )
 {
 

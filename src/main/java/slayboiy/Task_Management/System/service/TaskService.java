@@ -9,6 +9,8 @@ import slayboiy.Task_Management.System.*;
 import slayboiy.Task_Management.System.controller.TaskController;
 
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -32,15 +34,25 @@ public class TaskService {
         return mapper.toDomain(entity);
     }
 
-    public List<Task> SearchAllByFilter(TaskSearchFilter filter) {
+    public org.springframework.data.domain.Page<Task> SearchAllByFilter(TaskSearchFilter filter) {
         int pageSize = filter.pageSize();
         int pageNumber = filter.pageNumber();
 
-        var pageable = Pageable
-                .ofSize(pageSize)
-                .withPage(pageNumber);
+        String sortField = "createDateTime";
+        if (filter.status() == TaskStatus.IN_PROGRESS) {
+            sortField = "startDateTime";
+        } else if (filter.status() == TaskStatus.DONE) {
+            sortField = "doneDateTime";
+        }
 
-        List <TaskEntity> allEntities = repository.searchAllByFilter(
+        var sortOrder = new Sort.Order(Sort.Direction.DESC, sortField, Sort.NullHandling.NULLS_LAST);
+        var pageable = PageRequest.of(
+                pageNumber, 
+                pageSize, 
+                Sort.by(sortOrder)
+        );
+
+        org.springframework.data.domain.Page<TaskEntity> allEntities = repository.searchAllByFilter(
                 filter.assignedUserId(),
                 filter.creatorId(),
                 filter.status(),
@@ -48,9 +60,7 @@ public class TaskService {
                 pageable
         );
 
-        return allEntities.stream()
-                .map(mapper::toDomain)
-                .toList();
+        return allEntities.map(mapper::toDomain);
     }
 
     public Task createTask(Task taskToCreate) {
@@ -62,6 +72,7 @@ public class TaskService {
         }
         var taskToSave = mapper.toEntity(taskToCreate);
         taskToSave.setStatus(TaskStatus.CREATED);
+        taskToSave.setCreateDateTime(LocalDateTime.now());
 
         var savedTask= repository.save(taskToSave);
         return mapper.toDomain(savedTask);
@@ -70,13 +81,17 @@ public class TaskService {
     public Task updateTask(Long id, Task taskToUpdate) {
         var entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException(
                 "Not found task by id = " + id));
-        if (entity.getStatus() == TaskStatus.DONE && taskToUpdate.status() != TaskStatus.IN_PROGRESS) {
+        if (entity.getStatus() == TaskStatus.DONE) {
             throw new IllegalStateException("Cannot change task status from " + entity.getStatus() + "to " + taskToUpdate);
         }
-        var taskToSave = mapper.toEntity(taskToUpdate);
-        taskToSave.setId(entity.getId());
+        entity.setTitle(taskToUpdate.title());
+        entity.setDescription(taskToUpdate.description());
+        entity.setCreatorId(taskToUpdate.creatorId());
+        entity.setAssignedUserId(taskToUpdate.assignedUserId());
+        entity.setDeadlineDate(taskToUpdate.deadlineDate());
+        entity.setPriority(taskToUpdate.priority());
 
-        var savedToEntity = repository.save(taskToSave);
+        var savedToEntity = repository.save(entity);
         return mapper.toDomain(savedToEntity);
     }
 
@@ -100,6 +115,7 @@ public class TaskService {
                     taskEntity.getAssignedUserId()));
         }
         taskEntity.setStatus(TaskStatus.IN_PROGRESS);
+        taskEntity.setStartDateTime(LocalDateTime.now());
         repository.save(taskEntity);
         return mapper.toDomain(taskEntity);
     }
@@ -116,6 +132,9 @@ public class TaskService {
     public Task doneTask(Long id) {
         var taskEntity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException(
                 "Not found task by id = " + id));
+        if (taskEntity.getStatus() != TaskStatus.IN_PROGRESS) {
+            throw new IllegalStateException("Cannot complete a task that is not IN_PROGRESS");
+        }
         if (taskEntity.getAssignedUserId() == null){
             throw new IllegalArgumentException("Cannot done task: assignedUserId must not be null");
         }
