@@ -1,8 +1,18 @@
 import { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
 import TaskCard from './TaskCard';
 import { fetchTasks } from '../api';
 
-const CategoryView = ({ categoryKey, categoryTitle, onView, onBack, onDelete, onStart, onComplete, onEdit }) => {
+const categoryTitles = {
+  CREATED: 'Priority List',
+  IN_PROGRESS: 'In Progress',
+  DONE: 'Completed'
+};
+
+const CategoryView = ({ searchFilters, onView, onBack, onDelete, onStart, onComplete, onEdit }) => {
+  const { categoryKey } = useParams();
+  const categoryTitle = categoryTitles[categoryKey] || 'Tasks';
+
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(0);
@@ -11,7 +21,7 @@ const CategoryView = ({ categoryKey, categoryTitle, onView, onBack, onDelete, on
   const loadPageTasks = async (pageNumber) => {
     setLoading(true);
     try {
-      const response = await fetchTasks(categoryKey, pageNumber, 10);
+      const response = await fetchTasks(categoryKey, pageNumber, 10, searchFilters || {});
       setTasks(response.data.content || []);
       setTotalPages(response.data.totalPages || 1);
       setPage(pageNumber);
@@ -24,7 +34,7 @@ const CategoryView = ({ categoryKey, categoryTitle, onView, onBack, onDelete, on
 
   useEffect(() => {
     loadPageTasks(0);
-  }, [categoryKey]);
+  }, [categoryKey, searchFilters]);
 
   return (
     <div className="category-view">

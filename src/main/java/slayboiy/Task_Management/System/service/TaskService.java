@@ -53,6 +53,7 @@ public class TaskService {
         );
 
         org.springframework.data.domain.Page<TaskEntity> allEntities = repository.searchAllByFilter(
+                filter.title(),
                 filter.assignedUserId(),
                 filter.creatorId(),
                 filter.status(),

@@ -7,12 +7,23 @@ const api = axios.create({
   },
 });
 
-export const fetchTasks = (status = null, pageNumber = 0, pageSize = 5) => {
-  let url = `/tasks?pageNumber=${pageNumber}&pageSize=${pageSize}`;
+export const fetchTasks = (status = null, pageNumber = 0, pageSize = 5, extraFilters = {}) => {
+  const params = new URLSearchParams();
+  params.append('pageNumber', pageNumber);
+  params.append('pageSize', pageSize);
   if (status) {
-    url += `&status=${status}`;
+    params.append('status', status);
   }
-  return api.get(url);
+  if (extraFilters.title) {
+    params.append('title', extraFilters.title);
+  }
+  if (extraFilters.priority) {
+    params.append('priority', extraFilters.priority);
+  }
+  if (extraFilters.assignedUserId) {
+    params.append('assignedUserId', extraFilters.assignedUserId);
+  }
+  return api.get(`/tasks?${params.toString()}`);
 };
 export const fetchTaskById = (id) => api.get(`/tasks/${id}`);
 export const createTask = (task) => api.post('/tasks', task);

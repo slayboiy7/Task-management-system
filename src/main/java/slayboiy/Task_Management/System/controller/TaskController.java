@@ -40,6 +40,7 @@ public class TaskController {
 
     @GetMapping()
     public ResponseEntity<Page<Task>> getAllTask(
+            @RequestParam(required = false) String title,
             @RequestParam(required = false) Long creatorId,
             @RequestParam(required = false) Long assignedUserId,
             @RequestParam(required = false) TaskStatus status,
@@ -50,6 +51,7 @@ public class TaskController {
     ) {
         log.info("Called getAllTasks");
         var filter = new TaskSearchFilter(
+                title,
                 creatorId,
                 assignedUserId,
                 status,

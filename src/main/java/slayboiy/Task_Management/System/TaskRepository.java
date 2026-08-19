@@ -21,12 +21,14 @@ WHERE r.assignedUserId = :assignedUserId AND r.status = :status
 
     @Query("""
 SELECT r from TaskEntity r
-WHERE (:assignedUserId IS NULL OR r.assignedUserId = :assignedUserId) AND 
+WHERE (cast(:title as string) IS NULL OR LOWER(r.title) LIKE LOWER(CONCAT('%', cast(:title as string), '%'))) AND 
+(:assignedUserId IS NULL OR r.assignedUserId = :assignedUserId) AND 
 (:creatorId IS NULL OR r.creatorId = :creatorId) AND
 (:status IS NULL OR r.status = :status) AND 
 (:priority IS NULL OR r.priority = :priority)
 """)
     Page<TaskEntity> searchAllByFilter(
+            @Param("title") String title,
             @Param("assignedUserId") Long assignedUserId,
             @Param("creatorId") Long creatorId,
             @Param("status") TaskStatus status,

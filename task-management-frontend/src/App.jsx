@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import './App.css';
 import { fetchTasks, deleteTask, startTask, completeTask } from './api';
 import TaskList from './components/TaskList';
@@ -11,18 +12,18 @@ function App() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [viewingTask, setViewingTask] = useState(null);
-
-  // Drill-down view state
-  const [viewMode, setViewMode] = useState('board'); // 'board' or 'category'
-  const [activeCategory, setActiveCategory] = useState({ key: null, title: '' });
   const [columnCounts, setColumnCounts] = useState({ CREATED: 0, IN_PROGRESS: 0, DONE: 0 });
+  const [searchFilters, setSearchFilters] = useState({ title: '', priority: '', assignedUserId: '' });
+
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const loadTasks = async () => {
     try {
       const [created, inProgress, done] = await Promise.all([
-        fetchTasks('CREATED', 0, 5),
-        fetchTasks('IN_PROGRESS', 0, 5),
-        fetchTasks('DONE', 0, 5)
+        fetchTasks('CREATED', 0, 5, searchFilters),
+        fetchTasks('IN_PROGRESS', 0, 5, searchFilters),
+        fetchTasks('DONE', 0, 5, searchFilters)
       ]);
       setTasks([
         ...created.data.content, 
@@ -41,7 +42,7 @@ function App() {
 
   useEffect(() => {
     loadTasks();
-  }, []);
+  }, [searchFilters]);
 
   const [taskToDelete, setTaskToDelete] = useState(null);
 
@@ -103,19 +104,12 @@ function App() {
   };
 
   const handleSelectCategory = (key, title) => {
-    setActiveCategory({ key, title });
-    setViewMode('category');
+    navigate(`/category/${key}`);
   };
 
   const handleBackToBoard = () => {
-    setViewMode('board');
-    setActiveCategory({ key: null, title: '' });
+    navigate('/');
   };
-
-  // Filter tasks if in category view
-  const categoryTasks = activeCategory.key 
-    ? tasks.filter(t => (t.status || 'CREATED') === activeCategory.key)
-    : [];
 
   return (
     <div className="app-layout">
@@ -133,17 +127,44 @@ function App() {
       {/* Main Content Area */}
       <div className="main-content">
         {/* Top Header */}
-        <header className="top-header">
-          <div className="search-bar">
-            <input type="text" placeholder="Search..." disabled />
+        <header className="top-header" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '1rem', flex: '1', alignItems: 'center' }}>
+            <div className="search-bar" style={{ width: '300px' }}>
+              <input 
+                type="text" 
+                placeholder="Search tasks..." 
+                value={searchFilters.title}
+                onChange={(e) => setSearchFilters(prev => ({ ...prev, title: e.target.value }))}
+                style={{ width: '100%' }}
+              />
+            </div>
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+              <select 
+                value={searchFilters.priority}
+              onChange={(e) => setSearchFilters(prev => ({ ...prev, priority: e.target.value }))}
+              style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--border-light)', margin: 0 }}
+            >
+              <option value="">All Priorities</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+            <input 
+              type="number" 
+              placeholder="Assignee ID" 
+              value={searchFilters.assignedUserId}
+              onChange={(e) => setSearchFilters(prev => ({ ...prev, assignedUserId: e.target.value }))}
+              style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--border-light)', width: '120px', margin: 0 }}
+            />
           </div>
-          <div className="user-profile">
+          </div>
+          <div className="user-profile" style={{ marginLeft: 'auto' }}>
             <div className="avatar"></div>
           </div>
         </header>
 
         {/* Board Header (Only show in board mode) */}
-        {viewMode === 'board' && (
+        {location.pathname === '/' && (
           <div className="board-header">
             <h1>TASKIFY Board</h1>
             <p>Manage your tasks across different stages with this minimalist Kanban board.</p>
@@ -152,29 +173,31 @@ function App() {
         )}
 
         {/* Views */}
-        {viewMode === 'board' ? (
-        <TaskList 
-          tasks={tasks} 
-          columnCounts={columnCounts}
-          onView={setViewingTask}
-          onDelete={handleDelete}
-          onStart={handleStart}
-          onComplete={handleComplete}
-          onEdit={handleEdit}
-          onSelectCategory={handleSelectCategory}
-        />
-      ) : (
-        <CategoryView 
-          categoryKey={activeCategory?.key}
-          categoryTitle={activeCategory?.title}
-          onView={setViewingTask}
-          onBack={handleBackToBoard}
-          onDelete={handleDelete}
-          onStart={handleStart}
-          onComplete={handleComplete}
-          onEdit={handleEdit}
-        />
-      )}
+        <Routes>
+          <Route path="/" element={
+            <TaskList 
+              tasks={tasks} 
+              columnCounts={columnCounts}
+              onView={setViewingTask}
+              onDelete={handleDelete}
+              onStart={handleStart}
+              onComplete={handleComplete}
+              onEdit={handleEdit}
+              onSelectCategory={handleSelectCategory}
+            />
+          } />
+          <Route path="/category/:categoryKey" element={
+            <CategoryView 
+              searchFilters={searchFilters}
+              onView={setViewingTask}
+              onBack={handleBackToBoard}
+              onDelete={handleDelete}
+              onStart={handleStart}
+              onComplete={handleComplete}
+              onEdit={handleEdit}
+            />
+          } />
+        </Routes>
 
       {/* Task View Modal */}
       {viewingTask && (
