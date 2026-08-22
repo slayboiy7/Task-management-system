@@ -7,6 +7,18 @@ const api = axios.create({
   },
 });
 
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+}, (error) => {
+  return Promise.reject(error);
+});
+
+export const login = (credentials) => api.post('/api/auth/login', credentials);
+
 export const fetchTasks = (status = null, pageNumber = 0, pageSize = 5, extraFilters = {}) => {
   const params = new URLSearchParams();
   params.append('pageNumber', pageNumber);

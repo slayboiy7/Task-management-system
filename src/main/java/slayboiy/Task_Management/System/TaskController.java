@@ -1,4 +1,4 @@
-package slayboiy.Task_Management.System.controller;
+package slayboiy.Task_Management.System;
 
 
 import jakarta.validation.Valid;
@@ -7,13 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import slayboiy.Task_Management.System.Task;
-import slayboiy.Task_Management.System.TaskPriority;
-import slayboiy.Task_Management.System.TaskSearchFilter;
-import slayboiy.Task_Management.System.TaskStatus;
-import slayboiy.Task_Management.System.service.TaskService;
 
-import java.util.List;
 import org.springframework.data.domain.Page;
 
 

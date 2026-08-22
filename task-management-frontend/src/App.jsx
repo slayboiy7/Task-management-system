@@ -6,8 +6,11 @@ import TaskList from './components/TaskList';
 import TaskForm from './components/TaskForm';
 import CategoryView from './components/CategoryView';
 import TaskViewModal from './components/TaskViewModal';
+import Login from './Login';
 
 function App() {
+  const [token, setToken] = useState(localStorage.getItem('token'));
+  const [userEmail, setUserEmail] = useState(localStorage.getItem('userEmail'));
   const [tasks, setTasks] = useState([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
@@ -41,8 +44,24 @@ function App() {
   };
 
   useEffect(() => {
-    loadTasks();
-  }, [searchFilters]);
+    if (token) {
+      loadTasks();
+    }
+  }, [searchFilters, token]);
+
+  const handleLogin = (newToken, email) => {
+    localStorage.setItem('token', newToken);
+    localStorage.setItem('userEmail', email);
+    setToken(newToken);
+    setUserEmail(email);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('userEmail');
+    setToken(null);
+    setUserEmail(null);
+  };
 
   const [taskToDelete, setTaskToDelete] = useState(null);
 
@@ -111,6 +130,10 @@ function App() {
     navigate('/');
   };
 
+  if (!token) {
+    return <Login onLogin={handleLogin} />;
+  }
+
   return (
     <div className="app-layout">
       {/* Sidebar Placeholder */}
@@ -158,7 +181,9 @@ function App() {
             />
           </div>
           </div>
-          <div className="user-profile" style={{ marginLeft: 'auto' }}>
+          <div className="user-profile" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <span style={{ fontSize: '0.9rem', color: 'var(--text-light)' }}>{userEmail}</span>
+            <button onClick={handleLogout} style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontWeight: 'bold' }}>Logout</button>
             <div className="avatar"></div>
           </div>
         </header>

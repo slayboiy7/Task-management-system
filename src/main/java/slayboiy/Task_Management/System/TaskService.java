@@ -1,14 +1,11 @@
-package slayboiy.Task_Management.System.service;
+package slayboiy.Task_Management.System;
 
 
 import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import slayboiy.Task_Management.System.*;
-import slayboiy.Task_Management.System.controller.TaskController;
 
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import java.time.LocalDateTime;

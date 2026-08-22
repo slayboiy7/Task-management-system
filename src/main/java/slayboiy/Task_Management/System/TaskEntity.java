@@ -13,10 +13,10 @@ public class TaskEntity {
     @Column(name = "id")
     private Long id;
 
-    @Column(name = "title")
+    @Column(name = "title", length = 30)
     private String title;
 
-    @Column(name = "description")
+    @Column(name = "description", length = 512)
     private String description;
 
     @Column(name = "creator_id")
