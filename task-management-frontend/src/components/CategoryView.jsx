@@ -9,7 +9,7 @@ const categoryTitles = {
   DONE: 'Completed'
 };
 
-const CategoryView = ({ searchFilters, onView, onBack, onDelete, onStart, onComplete, onEdit }) => {
+const CategoryView = ({ searchFilters, onView, onBack, onDelete, onStart, onComplete, onEdit, users, currentUser }) => {
   const { categoryKey } = useParams();
   const categoryTitle = categoryTitles[categoryKey] || 'Tasks';
 
@@ -55,6 +55,8 @@ const CategoryView = ({ searchFilters, onView, onBack, onDelete, onStart, onComp
             onStart={() => onStart(task.id)}
             onComplete={() => onComplete(task.id)}
             onEdit={() => onEdit(task)}
+            users={users}
+            currentUser={currentUser}
           />
         ))}
         {tasks.length === 0 && !loading && (

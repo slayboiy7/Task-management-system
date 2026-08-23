@@ -8,12 +8,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import slayboiy.Task_Management.System.security.Role;
+import slayboiy.Task_Management.System.security.UserEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.data.domain.Page;
 
-
 @RestController
-@RequestMapping("/tasks")
-@CrossOrigin(origins = "*")
+@RequestMapping("/api/tasks")
 public class TaskController {
     public final TaskService taskService;
 
@@ -40,10 +41,15 @@ public class TaskController {
             @RequestParam(required = false) TaskStatus status,
             @RequestParam(required = false) TaskPriority priority,
             @RequestParam(defaultValue = "10") Integer pageSize,
-            @RequestParam(defaultValue = "0") Integer pageNumber
-
+            @RequestParam(defaultValue = "0") Integer pageNumber,
+            @AuthenticationPrincipal UserEntity currentUser
     ) {
-        log.info("Called getAllTasks");
+        log.info("Called getAllTasks by user={}", currentUser.getEmail());
+        
+        if (currentUser.getRole() == Role.EMPLOYEE) {
+            assignedUserId = currentUser.getId();
+        }
+        
         var filter = new TaskSearchFilter(
                 title,
                 creatorId,
@@ -61,51 +67,56 @@ public class TaskController {
 
     @PostMapping()
     public ResponseEntity<Task> createTask(
-            @RequestBody @Valid Task taskToCreate
+            @Valid @RequestBody Task taskToCreate,
+            @AuthenticationPrincipal UserEntity currentUser
     ) {
         log.info("Called createTask");
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(taskService.createTask(taskToCreate));
+                .body(taskService.createTask(taskToCreate, currentUser));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Task> updateTask(
             @PathVariable("id") Long id,
-            @RequestBody @Valid Task taskToUpdate
+            @Valid @RequestBody Task taskToUpdate,
+            @AuthenticationPrincipal UserEntity currentUser
     ) {
         log.info("Called updateTask id={}, taskToUpdate={}",
                 id, taskToUpdate);
 
-        var updated = taskService.updateTask(id, taskToUpdate);
+        var updated = taskService.updateTask(id, taskToUpdate, currentUser);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(updated);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTask(
-            @PathVariable("id") Long id
+            @PathVariable("id") Long id,
+            @AuthenticationPrincipal UserEntity currentUser
     ) {
         log.info("Called deleteTask id={}", id);
-        taskService.deleteTask(id);
+        taskService.deleteTask(id, currentUser);
         return ResponseEntity.status(HttpStatus.OK).build();
     }
 
     @PostMapping("/{id}/start")
     public ResponseEntity<Task> startTask(
-            @PathVariable("id") Long id
+            @PathVariable("id") Long id,
+            @AuthenticationPrincipal UserEntity currentUser
     ) {
         log.info("Called startTask id={}", id);
-        var started = taskService.startTask(id);
+        var started = taskService.startTask(id, currentUser);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(started);
     }
 
     @PostMapping("{id}/complete")
-    public ResponseEntity<Task> doneTask(
-            @PathVariable("id") Long id
-    ){
+    public ResponseEntity<Task> completeTask(
+            @PathVariable("id") Long id,
+            @AuthenticationPrincipal UserEntity currentUser
+    ) {
         log.info("Called doneTask id={}", id);
-        var done = taskService.doneTask(id);
+        var done = taskService.doneTask(id, currentUser);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(done);
     }

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { createTask, updateTask } from '../api';
 
-const TaskForm = ({ initialData, onClose, onSuccess }) => {
+const TaskForm = ({ initialData, onClose, onSuccess, users, currentUser }) => {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -40,7 +40,7 @@ const TaskForm = ({ initialData, onClose, onSuccess }) => {
     try {
       const payload = {
         ...formData,
-        creatorId: parseInt(formData.creatorId),
+        creatorId: currentUser?.id, // Sent but ignored by backend or used as fallback
         assignedUserId: formData.assignedUserId ? parseInt(formData.assignedUserId) : null,
         deadlineDate: formData.deadlineDate ? new Date(formData.deadlineDate).toISOString() : null
       };
@@ -86,28 +86,23 @@ const TaskForm = ({ initialData, onClose, onSuccess }) => {
         />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-        <div>
-          <label>Creator ID *</label>
-          <input 
-            type="number" 
-            name="creatorId" 
-            value={formData.creatorId} 
-            onChange={handleChange} 
-            required 
-            min="1"
-          />
-        </div>
-        <div>
-          <label>Assignee ID</label>
-          <input 
-            type="number" 
-            name="assignedUserId" 
-            value={formData.assignedUserId} 
-            onChange={handleChange} 
-            min="1"
-          />
-        </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1rem' }}>
+        {currentUser?.role !== 'EMPLOYEE' && (
+          <div>
+            <label>Assignee (Optional)</label>
+            <select 
+              name="assignedUserId" 
+              value={formData.assignedUserId} 
+              onChange={handleChange}
+              style={{ width: '100%', padding: '0.8rem', borderRadius: '6px', border: '1px solid var(--border-light)' }}
+            >
+              <option value="">-- Unassigned --</option>
+              {users?.map(u => (
+                <option key={u.id} value={u.id}>{u.email}</option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       <div>

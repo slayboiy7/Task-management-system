@@ -1,4 +1,4 @@
-const TaskCard = ({ task, onView, onDelete, onStart, onComplete, onEdit }) => {
+const TaskCard = ({ task, onView, onDelete, onStart, onComplete, onEdit, users, currentUser }) => {
   const formatDate = (dateString) => {
     if (!dateString) return '';
     const date = new Date(dateString);
@@ -31,21 +31,23 @@ const TaskCard = ({ task, onView, onDelete, onStart, onComplete, onEdit }) => {
           {/* Avatar placeholder */}
           <div className="avatar" style={{ width: '24px', height: '24px' }}></div>
           <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-            User #{task.assignedUserId || task.creatorId}
+            {task.assignedUserId ? (users?.find(u => u.id === task.assignedUserId)?.email || `User #${task.assignedUserId}`) : 'Unassigned'}
           </span>
         </div>
 
         <div className="card-actions">
-          {task.status !== 'IN_PROGRESS' && task.status !== 'DONE' && (
+          {task.status !== 'IN_PROGRESS' && task.status !== 'DONE' && (currentUser?.role !== 'EMPLOYEE' || currentUser?.id === task.assignedUserId) && (
             <button className="btn-icon" onClick={(e) => handleAction(e, onStart)} title="Start Task">▶</button>
           )}
-          {task.status === 'IN_PROGRESS' && (
+          {task.status === 'IN_PROGRESS' && (currentUser?.role !== 'EMPLOYEE' || currentUser?.id === task.assignedUserId) && (
             <button className="btn-icon" onClick={(e) => handleAction(e, onComplete)} title="Complete Task" style={{ color: '#38a169' }}>✔</button>
           )}
-          {task.status !== 'DONE' && (
+          {task.status !== 'DONE' && (currentUser?.role !== 'EMPLOYEE' || currentUser?.id === task.creatorId) && (
             <button className="btn-icon" onClick={(e) => handleAction(e, onEdit)} title="Edit Task">✎</button>
           )}
-          <button className="btn-icon" onClick={(e) => handleAction(e, onDelete)} title="Delete Task" style={{ color: '#e53e3e' }}>✖</button>
+          {(currentUser?.role !== 'EMPLOYEE' || currentUser?.id === task.creatorId) && (
+            <button className="btn-icon" onClick={(e) => handleAction(e, onDelete)} title="Delete Task" style={{ color: '#e53e3e' }}>✖</button>
+          )}
         </div>
       </div>
     </div>

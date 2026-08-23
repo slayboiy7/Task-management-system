@@ -13,7 +13,6 @@ public record Task(
 
     String description,
 
-    @NotNull
     Long creatorId,
 
     Long assignedUserId,

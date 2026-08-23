@@ -4,12 +4,16 @@ package slayboiy.Task_Management.System;
 import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import slayboiy.Task_Management.System.security.Role;
+import slayboiy.Task_Management.System.security.UserEntity;
 import org.springframework.stereotype.Service;
-
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
 import java.time.LocalDateTime;
 import java.util.*;
+
 
 @Service
 public class TaskService {
@@ -31,7 +35,7 @@ public class TaskService {
         return mapper.toDomain(entity);
     }
 
-    public org.springframework.data.domain.Page<Task> SearchAllByFilter(TaskSearchFilter filter) {
+    public Page<Task> SearchAllByFilter(TaskSearchFilter filter) {
         int pageSize = filter.pageSize();
         int pageNumber = filter.pageNumber();
 
@@ -49,7 +53,7 @@ public class TaskService {
                 Sort.by(sortOrder)
         );
 
-        org.springframework.data.domain.Page<TaskEntity> allEntities = repository.searchAllByFilter(
+        Page<TaskEntity> allEntities = repository.searchAllByFilter(
                 filter.title(),
                 filter.assignedUserId(),
                 filter.creatorId(),
@@ -61,31 +65,44 @@ public class TaskService {
         return allEntities.map(mapper::toDomain);
     }
 
-    public Task createTask(Task taskToCreate) {
+    public Task createTask(Task taskToCreate, UserEntity currentUser) {
         if (taskToCreate.id() != null){
             throw new IllegalArgumentException("Id should be empty");
         }
         if (taskToCreate.status() != null){
             throw new IllegalArgumentException("Status should be empty");
         }
+        if (currentUser.getRole() == Role.EMPLOYEE && !Objects.equals(taskToCreate.assignedUserId(), currentUser.getId())){
+            throw new AccessDeniedException("EMPLOYEE cannot assign tasks to other users.");
+        }
         var taskToSave = mapper.toEntity(taskToCreate);
         taskToSave.setStatus(TaskStatus.CREATED);
         taskToSave.setCreateDateTime(LocalDateTime.now());
+        taskToSave.setCreatorId(currentUser.getId());
+        taskToSave.setAssignedUserId(currentUser.getId());
 
-        var savedTask= repository.save(taskToSave);
+        var savedTask = repository.save(taskToSave);
         return mapper.toDomain(savedTask);
     }
 
-    public Task updateTask(Long id, Task taskToUpdate) {
+    public Task updateTask(Long id, Task taskToUpdate, UserEntity currentUser) {
         var entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException(
                 "Not found task by id = " + id));
         if (entity.getStatus() == TaskStatus.DONE) {
             throw new IllegalStateException("Cannot change task status from " + entity.getStatus() + "to " + taskToUpdate);
         }
+        if (currentUser.getRole() == Role.EMPLOYEE && !entity.getCreatorId().equals(currentUser.getId())) {
+             throw new AccessDeniedException("EMPLOYEE can only access tasks assigned to them or created by them.");
+        }
+        if (!Objects.equals(taskToUpdate.creatorId(), entity.getCreatorId())) {
+            throw new IllegalArgumentException("Task creator cannot be changed.");
+        }
         entity.setTitle(taskToUpdate.title());
         entity.setDescription(taskToUpdate.description());
-        entity.setCreatorId(taskToUpdate.creatorId());
-        entity.setAssignedUserId(taskToUpdate.assignedUserId());
+
+        if (currentUser.getRole() != Role.EMPLOYEE) {
+            entity.setAssignedUserId(taskToUpdate.assignedUserId());
+        }
         entity.setDeadlineDate(taskToUpdate.deadlineDate());
         entity.setPriority(taskToUpdate.priority());
 
@@ -94,19 +111,25 @@ public class TaskService {
     }
 
 
-    public void deleteTask(Long id) {
-        if(!repository.existsById(id)){
-            throw new EntityNotFoundException("Not found task by id = " + id);
+    public void deleteTask(Long id, UserEntity currentUser) {
+        var entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException("Not found task by id = " + id));
+        if (currentUser.getRole() == Role.EMPLOYEE && !entity.getCreatorId().equals(currentUser.getId())) {
+             throw new AccessDeniedException("EMPLOYEE can only manage their own tasks.");
         }
         repository.deleteById(id);
     }
 
-    public Task startTask(Long id) {
+    public Task startTask(Long id, UserEntity currentUser) {
         var taskEntity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException(
                 "Not found task by id = " + id));
         if (taskEntity.getAssignedUserId() == null) {
             throw new IllegalArgumentException("Cannot start task: assignedUserId must not be null");
         }
+        
+        if (currentUser.getRole() == Role.EMPLOYEE && !taskEntity.getAssignedUserId().equals(currentUser.getId())) {
+             throw new AccessDeniedException("EMPLOYEE can only start their assigned tasks.");
+        }
+        
         if (!validUser(taskEntity.getAssignedUserId())){
             throw new IllegalArgumentException(String.format(
                     "Task limit exceeded: user (ID: %d) cannot have more than 5 active tasks concurrently.",
@@ -127,7 +150,7 @@ public class TaskService {
         return false;
     }
 
-    public Task doneTask(Long id) {
+    public Task doneTask(Long id, UserEntity currentUser) {
         var taskEntity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException(
                 "Not found task by id = " + id));
         if (taskEntity.getStatus() != TaskStatus.IN_PROGRESS) {
@@ -135,6 +158,10 @@ public class TaskService {
         }
         if (taskEntity.getAssignedUserId() == null){
             throw new IllegalArgumentException("Cannot done task: assignedUserId must not be null");
+        }
+        
+        if (currentUser.getRole() == Role.EMPLOYEE && !taskEntity.getAssignedUserId().equals(currentUser.getId())) {
+             throw new AccessDeniedException("EMPLOYEE can only complete their assigned tasks.");
         }
         if (taskEntity.getDeadlineDate() == null){
             throw new IllegalArgumentException("Cannot done task:  getDeadlineDate must not be null");

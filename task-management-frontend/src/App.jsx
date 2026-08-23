@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import './App.css';
-import { fetchTasks, deleteTask, startTask, completeTask } from './api';
+import { fetchTasks, deleteTask, startTask, completeTask, fetchUsers } from './api';
 import TaskList from './components/TaskList';
 import TaskForm from './components/TaskForm';
 import CategoryView from './components/CategoryView';
@@ -17,6 +17,8 @@ function App() {
   const [viewingTask, setViewingTask] = useState(null);
   const [columnCounts, setColumnCounts] = useState({ CREATED: 0, IN_PROGRESS: 0, DONE: 0 });
   const [searchFilters, setSearchFilters] = useState({ title: '', priority: '', assignedUserId: '' });
+  const [users, setUsers] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -42,6 +44,27 @@ function App() {
       console.error('Failed to fetch tasks', error);
     }
   };
+
+  useEffect(() => {
+    const loadUsers = async () => {
+      try {
+        const response = await fetchUsers();
+        setUsers(response.data);
+      } catch (error) {
+        console.error('Failed to fetch users', error);
+      }
+    };
+    if (token) {
+      loadUsers();
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (userEmail && users.length > 0) {
+      const foundUser = users.find(u => u.email === userEmail);
+      setCurrentUser(foundUser || null);
+    }
+  }, [userEmail, users]);
 
   useEffect(() => {
     if (token) {
@@ -172,13 +195,18 @@ function App() {
               <option value="Medium">Medium</option>
               <option value="Low">Low</option>
             </select>
-            <input 
-              type="number" 
-              placeholder="Assignee ID" 
-              value={searchFilters.assignedUserId}
-              onChange={(e) => setSearchFilters(prev => ({ ...prev, assignedUserId: e.target.value }))}
-              style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--border-light)', width: '120px', margin: 0 }}
-            />
+            {currentUser?.role !== 'EMPLOYEE' && (
+              <select 
+                value={searchFilters.assignedUserId}
+                onChange={(e) => setSearchFilters(prev => ({ ...prev, assignedUserId: e.target.value }))}
+                style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--border-light)', margin: 0 }}
+              >
+                <option value="">All Assignees</option>
+                {users.map(u => (
+                  <option key={u.id} value={u.id}>{u.email}</option>
+                ))}
+              </select>
+            )}
           </div>
           </div>
           <div className="user-profile" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -209,6 +237,8 @@ function App() {
               onComplete={handleComplete}
               onEdit={handleEdit}
               onSelectCategory={handleSelectCategory}
+              users={users}
+              currentUser={currentUser}
             />
           } />
           <Route path="/category/:categoryKey" element={
@@ -220,6 +250,8 @@ function App() {
               onStart={handleStart}
               onComplete={handleComplete}
               onEdit={handleEdit}
+              users={users}
+              currentUser={currentUser}
             />
           } />
         </Routes>
@@ -245,6 +277,8 @@ function App() {
                 closeForm();
                 loadTasks();
               }} 
+              users={users}
+              currentUser={currentUser}
             />
           </div>
         </div>

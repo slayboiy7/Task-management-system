@@ -18,6 +18,7 @@ api.interceptors.request.use((config) => {
 });
 
 export const login = (credentials) => api.post('/api/auth/login', credentials);
+export const fetchUsers = () => api.get('/api/users');
 
 export const fetchTasks = (status = null, pageNumber = 0, pageSize = 5, extraFilters = {}) => {
   const params = new URLSearchParams();
@@ -35,13 +36,13 @@ export const fetchTasks = (status = null, pageNumber = 0, pageSize = 5, extraFil
   if (extraFilters.assignedUserId) {
     params.append('assignedUserId', extraFilters.assignedUserId);
   }
-  return api.get(`/tasks?${params.toString()}`);
+  return api.get(`/api/tasks?${params.toString()}`);
 };
-export const fetchTaskById = (id) => api.get(`/tasks/${id}`);
-export const createTask = (task) => api.post('/tasks', task);
-export const updateTask = (id, task) => api.put(`/tasks/${id}`, task);
-export const deleteTask = (id) => api.delete(`/tasks/${id}`);
-export const startTask = (id) => api.post(`/tasks/${id}/start`);
-export const completeTask = (id) => api.post(`/tasks/${id}/complete`);
+export const fetchTaskById = (id) => api.get(`/api/tasks/${id}`);
+export const createTask = (task) => api.post('/api/tasks', task);
+export const updateTask = (id, task) => api.put(`/api/tasks/${id}`, task);
+export const deleteTask = (id) => api.delete(`/api/tasks/${id}`);
+export const startTask = (id) => api.post(`/api/tasks/${id}/start`);
+export const completeTask = (id) => api.post(`/api/tasks/${id}/complete`);
 
 export default api;
