@@ -1,9 +1,13 @@
 package slayboiy.Task_Management.System.security;
 
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import jakarta.validation.Valid;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -12,9 +16,11 @@ import java.util.stream.Collectors;
 public class UserController {
     
     private final UserRepository userRepository;
+    private final UserService userService;
 
-    public UserController(UserRepository userRepository) {
+    public UserController(UserRepository userRepository, UserService userService) {
         this.userRepository = userRepository;
+        this.userService = userService;
     }
 
     @GetMapping
@@ -22,5 +28,40 @@ public class UserController {
         return userRepository.findAll().stream()
                 .map(UserDto::from)
                 .collect(Collectors.toList());
+    }
+
+    @GetMapping("/me")
+    public UserDto getCurrentUser(@AuthenticationPrincipal UserEntity currentUser) {
+        return UserDto.from(currentUser);
+    }
+
+    @PutMapping("/me")
+    public UserDto updateProfile(
+            @Valid @RequestBody UpdateProfileRequest request,
+            @AuthenticationPrincipal UserEntity currentUser
+    ) {
+        return UserDto.from(userService.updateProfile(currentUser.getId(), request));
+    }
+
+    @PostMapping(value = "/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public UserDto uploadAvatar(
+            @RequestPart("avatar") MultipartFile avatar,
+            @AuthenticationPrincipal UserEntity currentUser
+    ) {
+        return UserDto.from(userService.updateAvatar(currentUser.getId(), avatar));
+    }
+
+    @DeleteMapping("/me/avatar")
+    public UserDto deleteAvatar(@AuthenticationPrincipal UserEntity currentUser) {
+        return UserDto.from(userService.deleteAvatar(currentUser.getId()));
+    }
+
+    @GetMapping("/{id}/avatar")
+    public ResponseEntity<byte[]> getAvatar(@PathVariable Long id) {
+        UserEntity user = userService.getUserWithAvatar(id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(user.getAvatarContentType()))
+                .cacheControl(CacheControl.noCache())
+                .body(user.getAvatar());
     }
 }

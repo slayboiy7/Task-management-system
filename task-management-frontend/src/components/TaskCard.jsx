@@ -1,3 +1,5 @@
+import Avatar from './Avatar';
+
 const TaskCard = ({ task, onView, onDelete, onStart, onComplete, onEdit, users, currentUser }) => {
   const formatDate = (dateString) => {
     if (!dateString) return '';
@@ -9,6 +11,8 @@ const TaskCard = ({ task, onView, onDelete, onStart, onComplete, onEdit, users, 
     e.stopPropagation();
     action();
   };
+
+  const assignedUser = users?.find(user => user.id === task.assignedUserId);
 
   return (
     <div className="task-card" onClick={onView ? () => onView(task) : undefined} style={{ cursor: onView ? 'pointer' : 'default' }}>
@@ -28,15 +32,11 @@ const TaskCard = ({ task, onView, onDelete, onStart, onComplete, onEdit, users, 
 
       <div className="card-footer">
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          {/* Avatar placeholder */}
-          <div className="avatar" style={{ width: '24px', height: '24px' }}></div>
+          <Avatar user={assignedUser} size={24} />
           <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-            {task.assignedUserId ? (
-              (() => {
-                const u = users?.find(u => u.id === task.assignedUserId);
-                return u ? `${u.firstName} ${u.lastName}` : `User #${task.assignedUserId}`;
-              })()
-            ) : 'Unassigned'}
+            {assignedUser
+              ? `${assignedUser.firstName} ${assignedUser.lastName}`
+              : task.assignedUserId ? `User #${task.assignedUserId}` : 'Unassigned'}
           </span>
         </div>
 

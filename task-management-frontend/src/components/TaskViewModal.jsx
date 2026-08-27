@@ -1,6 +1,7 @@
 import React from 'react';
+import Avatar from './Avatar';
 
-const TaskViewModal = ({ task, onClose }) => {
+const TaskViewModal = ({ task, users, onClose }) => {
   if (!task) return null;
 
   const formatDate = (dateString) => {
@@ -9,6 +10,16 @@ const TaskViewModal = ({ task, onClose }) => {
       day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' 
     });
   };
+
+  const creator = users?.find(user => user.id === task.creatorId);
+  const assignee = users?.find(user => user.id === task.assignedUserId);
+
+  const renderUser = (user, fallback) => (
+    <div className="task-user">
+      <Avatar user={user} size={30} />
+      <strong>{user ? `${user.firstName} ${user.lastName}` : fallback}</strong>
+    </div>
+  );
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -39,12 +50,12 @@ const TaskViewModal = ({ task, onClose }) => {
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: 'var(--bg-app)', padding: '1rem', borderRadius: '8px', marginBottom: '1.5rem' }}>
           <div>
-            <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)' }}>Creator ID</span>
-            <strong style={{ color: 'var(--text-main)' }}>{task.creatorId || 'System'}</strong>
+            <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)' }}>Creator</span>
+            {renderUser(creator, task.creatorId ? `User #${task.creatorId}` : 'System')}
           </div>
           <div>
-            <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)' }}>Assignee ID</span>
-            <strong style={{ color: 'var(--text-main)' }}>{task.assignedUserId || 'Unassigned'}</strong>
+            <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)' }}>Assignee</span>
+            {renderUser(assignee, task.assignedUserId ? `User #${task.assignedUserId}` : 'Unassigned')}
           </div>
           <div>
             <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)' }}>Created At</span>

@@ -7,6 +7,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.List;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users")
@@ -31,6 +32,14 @@ public class UserEntity implements UserDetails {
 
     @Column(nullable = false, length = 30, columnDefinition = "varchar(30) default 'Без имени'")
     private String lastName;
+
+    @Column(columnDefinition = "bytea")
+    private byte[] avatar;
+
+    @Column(length = 50)
+    private String avatarContentType;
+
+    private LocalDateTime avatarUpdatedAt;
 
     public UserEntity() {
     }
@@ -75,6 +84,30 @@ public class UserEntity implements UserDetails {
     public String getLastName() {return lastName;}
 
     public void setLastName(String lastName) {this.lastName = lastName;}
+
+    public byte[] getAvatar() {
+        return avatar;
+    }
+
+    public void setAvatar(byte[] avatar) {
+        this.avatar = avatar;
+    }
+
+    public String getAvatarContentType() {
+        return avatarContentType;
+    }
+
+    public void setAvatarContentType(String avatarContentType) {
+        this.avatarContentType = avatarContentType;
+    }
+
+    public LocalDateTime getAvatarUpdatedAt() {
+        return avatarUpdatedAt;
+    }
+
+    public void setAvatarUpdatedAt(LocalDateTime avatarUpdatedAt) {
+        this.avatarUpdatedAt = avatarUpdatedAt;
+    }
 
     @Override
     public String getPassword() {

@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import './App.css';
-import { fetchTasks, deleteTask, startTask, completeTask, fetchUsers } from './api';
+import { fetchTasks, deleteTask, startTask, completeTask, fetchUsers, fetchCurrentUser } from './api';
 import TaskList from './components/TaskList';
 import TaskForm from './components/TaskForm';
 import CategoryView from './components/CategoryView';
 import TaskViewModal from './components/TaskViewModal';
 import Login from './Login';
 import Register from './Register';
+import Avatar from './components/Avatar';
+import ProfileModal from './components/ProfileModal';
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem('token'));
@@ -20,6 +22,7 @@ function App() {
   const [searchFilters, setSearchFilters] = useState({ title: '', priority: '', assignedUserId: '' });
   const [users, setUsers] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -49,8 +52,12 @@ function App() {
   useEffect(() => {
     const loadUsers = async () => {
       try {
-        const response = await fetchUsers();
-        setUsers(response.data);
+        const [usersResponse, currentUserResponse] = await Promise.all([
+          fetchUsers(),
+          fetchCurrentUser(),
+        ]);
+        setUsers(usersResponse.data);
+        setCurrentUser(currentUserResponse.data);
       } catch (error) {
         console.error('Failed to fetch users', error);
       }
@@ -59,13 +66,6 @@ function App() {
       loadUsers();
     }
   }, [token]);
-
-  useEffect(() => {
-    if (userEmail && users.length > 0) {
-      const foundUser = users.find(u => u.email === userEmail);
-      setCurrentUser(foundUser || null);
-    }
-  }, [userEmail, users]);
 
   useEffect(() => {
     if (token) {
@@ -85,6 +85,15 @@ function App() {
     localStorage.removeItem('userEmail');
     setToken(null);
     setUserEmail(null);
+    setCurrentUser(null);
+    setUsers([]);
+  };
+
+  const handleProfileUpdated = (updatedUser) => {
+    setCurrentUser(updatedUser);
+    setUsers(previousUsers => previousUsers.map(user =>
+      user.id === updatedUser.id ? updatedUser : user
+    ));
   };
 
   const [taskToDelete, setTaskToDelete] = useState(null);
@@ -213,10 +222,12 @@ function App() {
             )}
           </div>
           </div>
-          <div className="user-profile" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <span style={{ fontSize: '0.9rem', color: 'var(--text-light)' }}>{currentUser ? `${currentUser.firstName} ${currentUser.lastName}` : userEmail}</span>
-            <button onClick={handleLogout} style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontWeight: 'bold' }}>Logout</button>
-            <div className="avatar"></div>
+          <div className="user-profile">
+            <button className="profile-trigger" onClick={() => setIsProfileOpen(true)} disabled={!currentUser}>
+              <Avatar user={currentUser} size={36} />
+              <span>{currentUser ? `${currentUser.firstName} ${currentUser.lastName}` : userEmail}</span>
+            </button>
+            <button className="logout-button" onClick={handleLogout}>Logout</button>
           </div>
         </header>
 
@@ -263,7 +274,8 @@ function App() {
       {/* Task View Modal */}
       {viewingTask && (
         <TaskViewModal 
-          task={viewingTask} 
+          task={viewingTask}
+          users={users}
           onClose={() => setViewingTask(null)} 
         />
       )}
@@ -325,6 +337,13 @@ function App() {
             </div>
           </div>
         </div>
+      )}
+      {isProfileOpen && currentUser && (
+        <ProfileModal
+          user={currentUser}
+          onClose={() => setIsProfileOpen(false)}
+          onUpdated={handleProfileUpdated}
+        />
       )}
     </div>
   );

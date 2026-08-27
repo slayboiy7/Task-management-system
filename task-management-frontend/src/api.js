@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: 'http://localhost:8080',
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8080',
   headers: {
     'Content-Type': 'application/json',
   },
@@ -20,6 +20,17 @@ api.interceptors.request.use((config) => {
 export const login = (credentials) => api.post('/api/auth/login', credentials);
 export const register = (credentials) => api.post('/api/auth/register', credentials);
 export const fetchUsers = () => api.get('/api/users');
+export const fetchCurrentUser = () => api.get('/api/users/me');
+export const updateProfile = (profile) => api.put('/api/users/me', profile);
+export const uploadAvatar = (avatar) => {
+  const formData = new FormData();
+  formData.append('avatar', avatar);
+  return api.post('/api/users/me/avatar', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+};
+export const deleteAvatar = () => api.delete('/api/users/me/avatar');
+export const resolveApiUrl = (path) => path ? new URL(path, api.defaults.baseURL).toString() : null;
 
 export const fetchTasks = (status = null, pageNumber = 0, pageSize = 5, extraFilters = {}) => {
   const params = new URLSearchParams();
