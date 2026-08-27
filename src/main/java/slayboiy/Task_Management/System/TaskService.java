@@ -12,6 +12,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.*;
 
 
@@ -33,6 +34,22 @@ public class TaskService {
                 "Not found task by id = " + id));
 
         return mapper.toDomain(entity);
+    }
+
+    public List<Task> getDeadlines(Long userId, LocalDate from, LocalDate to) {
+        if (from.isAfter(to)) {
+            throw new IllegalArgumentException("The start date must not be after the end date.");
+        }
+
+        return repository
+                .findAllByAssignedUserIdAndDeadlineDateGreaterThanEqualAndDeadlineDateLessThanOrderByDeadlineDateAsc(
+                        userId,
+                        from.atStartOfDay(),
+                        to.plusDays(1).atStartOfDay()
+                )
+                .stream()
+                .map(mapper::toDomain)
+                .toList();
     }
 
     public Page<Task> SearchAllByFilter(TaskSearchFilter filter) {
@@ -72,14 +89,13 @@ public class TaskService {
         if (taskToCreate.status() != null){
             throw new IllegalArgumentException("Status should be empty");
         }
-        if (currentUser.getRole() == Role.EMPLOYEE && !Objects.equals(taskToCreate.assignedUserId(), currentUser.getId())){
-            throw new AccessDeniedException("EMPLOYEE cannot assign tasks to other users.");
-        }
         var taskToSave = mapper.toEntity(taskToCreate);
         taskToSave.setStatus(TaskStatus.CREATED);
         taskToSave.setCreateDateTime(LocalDateTime.now());
         taskToSave.setCreatorId(currentUser.getId());
-        taskToSave.setAssignedUserId(currentUser.getId());
+        if (currentUser.getRole() == Role.EMPLOYEE) {
+            taskToSave.setAssignedUserId(currentUser.getId());
+        }
 
         var savedTask = repository.save(taskToSave);
         return mapper.toDomain(savedTask);

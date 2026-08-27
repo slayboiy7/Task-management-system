@@ -12,6 +12,10 @@ import slayboiy.Task_Management.System.security.Role;
 import slayboiy.Task_Management.System.security.UserEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.data.domain.Page;
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/tasks")
@@ -31,6 +35,15 @@ public class TaskController {
         log.info("Called getTaskById: id ={}", id);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(taskService.getTaskById(id));
+    }
+
+    @GetMapping("/deadlines")
+    public List<Task> getDeadlines(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @AuthenticationPrincipal UserEntity currentUser
+    ) {
+        return taskService.getDeadlines(currentUser.getId(), from, to);
     }
 
     @GetMapping()

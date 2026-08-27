@@ -10,6 +10,8 @@ import Login from './Login';
 import Register from './Register';
 import Avatar from './components/Avatar';
 import ProfileModal from './components/ProfileModal';
+import CalendarView from './components/CalendarView';
+import { CalendarDays, LayoutDashboard } from 'lucide-react';
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem('token'));
@@ -26,6 +28,7 @@ function App() {
 
   const navigate = useNavigate();
   const location = useLocation();
+  const isCalendarView = location.pathname === '/calendar';
 
   const loadTasks = async () => {
     try {
@@ -68,10 +71,10 @@ function App() {
   }, [token]);
 
   useEffect(() => {
-    if (token) {
+    if (token && !isCalendarView) {
       loadTasks();
     }
-  }, [searchFilters, token]);
+  }, [searchFilters, token, isCalendarView]);
 
   const handleLogin = (newToken, email) => {
     localStorage.setItem('token', newToken);
@@ -172,56 +175,69 @@ function App() {
 
   return (
     <div className="app-layout">
-      {/* Sidebar Placeholder */}
       <aside className="sidebar">
         <div className="logo-placeholder"></div>
-        <div className="nav-icons">
-          <div className="nav-icon active"></div>
-          <div className="nav-icon"></div>
-          <div className="nav-icon"></div>
-          <div className="nav-icon"></div>
-        </div>
+        <nav className="sidebar-nav" aria-label="Main navigation">
+          <button
+            className={`sidebar-nav-item${!isCalendarView ? ' active' : ''}`}
+            onClick={() => navigate('/')}
+            title="Board"
+          >
+            <LayoutDashboard size={21} />
+            <span>Board</span>
+          </button>
+          <button
+            className={`sidebar-nav-item${isCalendarView ? ' active' : ''}`}
+            onClick={() => navigate('/calendar')}
+            title="Calendar"
+          >
+            <CalendarDays size={21} />
+            <span>Calendar</span>
+          </button>
+        </nav>
       </aside>
 
       {/* Main Content Area */}
       <div className="main-content">
         {/* Top Header */}
         <header className="top-header" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ display: 'flex', gap: '1rem', flex: '1', alignItems: 'center' }}>
-            <div className="search-bar" style={{ width: '300px' }}>
-              <input 
-                type="text" 
-                placeholder="Search tasks..." 
-                value={searchFilters.title}
-                onChange={(e) => setSearchFilters(prev => ({ ...prev, title: e.target.value }))}
-                style={{ width: '100%' }}
-              />
+          {!isCalendarView && (
+            <div style={{ display: 'flex', gap: '1rem', flex: '1', alignItems: 'center' }}>
+              <div className="search-bar" style={{ width: '300px' }}>
+                <input
+                  type="text"
+                  placeholder="Search tasks..."
+                  value={searchFilters.title}
+                  onChange={(e) => setSearchFilters(prev => ({ ...prev, title: e.target.value }))}
+                  style={{ width: '100%' }}
+                />
+              </div>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <select
+                  value={searchFilters.priority}
+                  onChange={(e) => setSearchFilters(prev => ({ ...prev, priority: e.target.value }))}
+                  style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--border-light)', margin: 0 }}
+                >
+                  <option value="">All Priorities</option>
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+                {currentUser?.role !== 'EMPLOYEE' && (
+                  <select
+                    value={searchFilters.assignedUserId}
+                    onChange={(e) => setSearchFilters(prev => ({ ...prev, assignedUserId: e.target.value }))}
+                    style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--border-light)', margin: 0 }}
+                  >
+                    <option value="">All Assignees</option>
+                    {users.map(u => (
+                      <option key={u.id} value={u.id}>{u.firstName} {u.lastName}</option>
+                    ))}
+                  </select>
+                )}
+              </div>
             </div>
-            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-              <select 
-                value={searchFilters.priority}
-              onChange={(e) => setSearchFilters(prev => ({ ...prev, priority: e.target.value }))}
-              style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--border-light)', margin: 0 }}
-            >
-              <option value="">All Priorities</option>
-              <option value="High">High</option>
-              <option value="Medium">Medium</option>
-              <option value="Low">Low</option>
-            </select>
-            {currentUser?.role !== 'EMPLOYEE' && (
-              <select 
-                value={searchFilters.assignedUserId}
-                onChange={(e) => setSearchFilters(prev => ({ ...prev, assignedUserId: e.target.value }))}
-                style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--border-light)', margin: 0 }}
-              >
-                <option value="">All Assignees</option>
-                {users.map(u => (
-                  <option key={u.id} value={u.id}>{u.firstName} {u.lastName}</option>
-                ))}
-              </select>
-            )}
-          </div>
-          </div>
+          )}
           <div className="user-profile">
             <button className="profile-trigger" onClick={() => setIsProfileOpen(true)} disabled={!currentUser}>
               <Avatar user={currentUser} size={36} />
@@ -269,6 +285,7 @@ function App() {
               currentUser={currentUser}
             />
           } />
+          <Route path="/calendar" element={<CalendarView onView={setViewingTask} />} />
         </Routes>
 
       {/* Task View Modal */}

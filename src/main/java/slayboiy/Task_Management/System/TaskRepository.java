@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.time.LocalDateTime;
 
 import org.springframework.data.domain.Page;
 
@@ -18,6 +19,12 @@ WHERE r.assignedUserId = :assignedUserId AND r.status = :status
     List<Long> getActiveUserTasks(
             @Param("assignedUserId") Long  assignedUserId,
             @Param("status") TaskStatus status);
+
+    List<TaskEntity> findAllByAssignedUserIdAndDeadlineDateGreaterThanEqualAndDeadlineDateLessThanOrderByDeadlineDateAsc(
+            Long assignedUserId,
+            LocalDateTime from,
+            LocalDateTime to
+    );
 
     @Query("""
 SELECT r from TaskEntity r
