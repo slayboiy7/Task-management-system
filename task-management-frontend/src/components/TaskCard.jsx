@@ -31,7 +31,12 @@ const TaskCard = ({ task, onView, onDelete, onStart, onComplete, onEdit, users, 
           {/* Avatar placeholder */}
           <div className="avatar" style={{ width: '24px', height: '24px' }}></div>
           <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-            {task.assignedUserId ? (users?.find(u => u.id === task.assignedUserId)?.email || `User #${task.assignedUserId}`) : 'Unassigned'}
+            {task.assignedUserId ? (
+              (() => {
+                const u = users?.find(u => u.id === task.assignedUserId);
+                return u ? `${u.firstName} ${u.lastName}` : `User #${task.assignedUserId}`;
+              })()
+            ) : 'Unassigned'}
           </span>
         </div>
 

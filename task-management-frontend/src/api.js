@@ -18,6 +18,7 @@ api.interceptors.request.use((config) => {
 });
 
 export const login = (credentials) => api.post('/api/auth/login', credentials);
+export const register = (credentials) => api.post('/api/auth/register', credentials);
 export const fetchUsers = () => api.get('/api/users');
 
 export const fetchTasks = (status = null, pageNumber = 0, pageSize = 5, extraFilters = {}) => {

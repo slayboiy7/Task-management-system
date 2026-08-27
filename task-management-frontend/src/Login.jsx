@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { login } from './api';
 import './Login.css';
 
@@ -9,6 +9,8 @@ const Login = ({ onLogin }) => {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const successMessage = location.state?.message;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -32,6 +34,7 @@ const Login = ({ onLogin }) => {
         <h2>Welcome to TASKIFY</h2>
         <p>Please sign in to continue</p>
         
+        {successMessage && <div style={{backgroundColor: '#dcfce7', color: '#166534', padding: '12px', borderRadius: '6px', marginBottom: '20px', textAlign: 'center', fontSize: '14px'}}>{successMessage}</div>}
         {error && <div className="error-message">{error}</div>}
         
         <form onSubmit={handleSubmit}>
@@ -61,6 +64,11 @@ const Login = ({ onLogin }) => {
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
+
+        <div className="login-link" style={{ marginTop: '20px', textAlign: 'center', fontSize: '14px', color: '#6b7280' }}>
+          Don't have an account? <Link to="/register" style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: '500' }}>Sign up here</Link>
+        </div>
+
         <div className="test-users">
           <small>Test accounts (password: password):<br/>admin@test.com, manager@test.com, employee@test.com</small>
         </div>

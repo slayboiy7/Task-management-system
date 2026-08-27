@@ -7,6 +7,7 @@ import TaskForm from './components/TaskForm';
 import CategoryView from './components/CategoryView';
 import TaskViewModal from './components/TaskViewModal';
 import Login from './Login';
+import Register from './Register';
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem('token'));
@@ -36,9 +37,9 @@ function App() {
         ...done.data.content
       ]);
       setColumnCounts({
-        CREATED: created.data.totalElements || 0,
-        IN_PROGRESS: inProgress.data.totalElements || 0,
-        DONE: done.data.totalElements || 0
+        CREATED: created.data.page?.totalElements ?? created.data.totalElements ?? 0,
+        IN_PROGRESS: inProgress.data.page?.totalElements ?? inProgress.data.totalElements ?? 0,
+        DONE: done.data.page?.totalElements ?? done.data.totalElements ?? 0
       });
     } catch (error) {
       console.error('Failed to fetch tasks', error);
@@ -154,6 +155,9 @@ function App() {
   };
 
   if (!token) {
+    if (location.pathname === '/register') {
+      return <Register />;
+    }
     return <Login onLogin={handleLogin} />;
   }
 
@@ -203,14 +207,14 @@ function App() {
               >
                 <option value="">All Assignees</option>
                 {users.map(u => (
-                  <option key={u.id} value={u.id}>{u.email}</option>
+                  <option key={u.id} value={u.id}>{u.firstName} {u.lastName}</option>
                 ))}
               </select>
             )}
           </div>
           </div>
           <div className="user-profile" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <span style={{ fontSize: '0.9rem', color: 'var(--text-light)' }}>{userEmail}</span>
+            <span style={{ fontSize: '0.9rem', color: 'var(--text-light)' }}>{currentUser ? `${currentUser.firstName} ${currentUser.lastName}` : userEmail}</span>
             <button onClick={handleLogout} style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontWeight: 'bold' }}>Logout</button>
             <div className="avatar"></div>
           </div>

@@ -20,9 +20,7 @@ public class UserController {
     @GetMapping
     public List<UserDto> getAllUsers() {
         return userRepository.findAll().stream()
-                .map(u -> new UserDto(u.getId(), u.getEmail(), u.getRole()))
+                .map(UserDto::from)
                 .collect(Collectors.toList());
     }
-    
-    public record UserDto(Long id, String email, Role role) {}
 }

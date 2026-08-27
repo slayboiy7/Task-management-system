@@ -23,7 +23,7 @@ const CategoryView = ({ searchFilters, onView, onBack, onDelete, onStart, onComp
     try {
       const response = await fetchTasks(categoryKey, pageNumber, 10, searchFilters || {});
       setTasks(response.data.content || []);
-      setTotalPages(response.data.totalPages || 1);
+      setTotalPages(response.data.page?.totalPages ?? response.data.totalPages ?? 1);
       setPage(pageNumber);
     } catch (error) {
       console.error('Failed to fetch category tasks', error);

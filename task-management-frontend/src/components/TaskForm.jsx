@@ -98,7 +98,7 @@ const TaskForm = ({ initialData, onClose, onSuccess, users, currentUser }) => {
             >
               <option value="">-- Unassigned --</option>
               {users?.map(u => (
-                <option key={u.id} value={u.id}>{u.email}</option>
+                <option key={u.id} value={u.id}>{u.firstName} {u.lastName}</option>
               ))}
             </select>
           </div>

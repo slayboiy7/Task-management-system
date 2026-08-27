@@ -19,21 +19,30 @@ public class UserEntity implements UserDetails {
     @Column(unique = true, nullable = false, length = 30)
     private String email;
 
-    @Column(nullable = false, length = 30)
+    @Column(nullable = false)
     private String password;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
 
+    @Column(nullable = false, length = 30, columnDefinition = "varchar(30) default 'Без фамилии'")
+    private String firstName;
+
+    @Column(nullable = false, length = 30, columnDefinition = "varchar(30) default 'Без имени'")
+    private String lastName;
+
     public UserEntity() {
     }
 
-    public UserEntity(String email, String password, Role role) {
+    public UserEntity(String email, String password, Role role, String firstName, String lastName) {
         this.email = email;
         this.password = password;
         this.role = role;
+        this.firstName = firstName;
+        this.lastName = lastName;
     }
+
 
     public Long getId() {
         return id;
@@ -59,6 +68,13 @@ public class UserEntity implements UserDetails {
         this.role = role;
     }
 
+    public String getFirstName() {return firstName;}
+
+    public void setFirstName(String firstName) {this.firstName = firstName;}
+
+    public String getLastName() {return lastName;}
+
+    public void setLastName(String lastName) {this.lastName = lastName;}
 
     @Override
     public String getPassword() {

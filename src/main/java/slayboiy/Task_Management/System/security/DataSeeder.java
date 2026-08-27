@@ -23,21 +23,27 @@ public class DataSeeder implements CommandLineRunner {
             UserEntity admin = new UserEntity(
                     "admin@test.com",
                     passwordEncoder.encode("password"),
-                    Role.ADMIN
+                    Role.ADMIN,
+                    "Vadim",
+                    "Gornostaev"
             );
             userRepository.save(admin);
 
             UserEntity manager = new UserEntity(
                     "manager@test.com",
                     passwordEncoder.encode("password"),
-                    Role.MANAGER
+                    Role.MANAGER,
+                    "Dmitriy",
+                    "Piankov"
             );
             userRepository.save(manager);
 
             UserEntity employee = new UserEntity(
                     "employee@test.com",
                     passwordEncoder.encode("password"),
-                    Role.EMPLOYEE
+                    Role.EMPLOYEE,
+                    "Artem",
+                    "Shuchalin"
             );
             userRepository.save(employee);
 
