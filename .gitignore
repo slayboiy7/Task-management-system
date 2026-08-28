@@ -41,3 +41,4 @@ dist-ssr/
 .env.local
 .eslintcache
 .env
+boot_debug.log
