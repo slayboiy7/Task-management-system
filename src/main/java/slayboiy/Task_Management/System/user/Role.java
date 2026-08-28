@@ -1,4 +1,4 @@
-package slayboiy.Task_Management.System.security;
+package slayboiy.Task_Management.System.user;
 
 public enum Role {
     EMPLOYEE,

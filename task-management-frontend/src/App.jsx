@@ -12,6 +12,8 @@ import Avatar from './components/Avatar';
 import ProfileModal from './components/ProfileModal';
 import CalendarView from './components/CalendarView';
 import { CalendarDays, LayoutDashboard } from 'lucide-react';
+import taskifyIcon from './assets/branding/taskify-icon.png';
+import { formatRole } from './utils/formatRole';
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem('token'));
@@ -81,6 +83,7 @@ function App() {
     localStorage.setItem('userEmail', email);
     setToken(newToken);
     setUserEmail(email);
+    navigate('/', { replace: true });
   };
 
   const handleLogout = () => {
@@ -176,7 +179,7 @@ function App() {
   return (
     <div className="app-layout">
       <aside className="sidebar">
-        <div className="logo-placeholder"></div>
+        <img className="app-logo" src={taskifyIcon} alt="TASKIFY" />
         <nav className="sidebar-nav" aria-label="Main navigation">
           <button
             className={`sidebar-nav-item${!isCalendarView ? ' active' : ''}`}
@@ -241,7 +244,14 @@ function App() {
           <div className="user-profile">
             <button className="profile-trigger" onClick={() => setIsProfileOpen(true)} disabled={!currentUser}>
               <Avatar user={currentUser} size={36} />
-              <span>{currentUser ? `${currentUser.firstName} ${currentUser.lastName}` : userEmail}</span>
+              <span className="profile-trigger-details">
+                <span className="profile-trigger-name">
+                  {currentUser ? `${currentUser.firstName} ${currentUser.lastName}` : userEmail}
+                </span>
+                {currentUser?.role && (
+                  <span className="profile-trigger-role">{formatRole(currentUser.role)}</span>
+                )}
+              </span>
             </button>
             <button className="logout-button" onClick={handleLogout}>Logout</button>
           </div>

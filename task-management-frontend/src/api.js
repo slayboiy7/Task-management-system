@@ -17,6 +17,21 @@ api.interceptors.request.use((config) => {
   return Promise.reject(error);
 });
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const isAuthRequest = error.config?.url?.startsWith('/api/auth/');
+
+    if (error.response?.status === 401 && !isAuthRequest) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('userEmail');
+      window.location.replace('/login');
+    }
+
+    return Promise.reject(error);
+  },
+);
+
 export const login = (credentials) => api.post('/api/auth/login', credentials);
 export const register = (credentials) => api.post('/api/auth/register', credentials);
 export const fetchUsers = () => api.get('/api/users');

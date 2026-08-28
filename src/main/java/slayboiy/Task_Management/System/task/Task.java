@@ -1,6 +1,5 @@
-package slayboiy.Task_Management.System;
+package slayboiy.Task_Management.System.task;
 
-import jakarta.annotation.Priority;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Future;
 

@@ -1,11 +1,9 @@
-package slayboiy.Task_Management.System;
+package slayboiy.Task_Management.System.task;
 
 
 import jakarta.persistence.EntityNotFoundException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import slayboiy.Task_Management.System.security.Role;
-import slayboiy.Task_Management.System.security.UserEntity;
+import slayboiy.Task_Management.System.user.Role;
+import slayboiy.Task_Management.System.user.UserEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -19,7 +17,6 @@ import java.util.*;
 @Service
 public class TaskService {
     private final TaskMapper mapper;
-    private static final Logger log =  LoggerFactory.getLogger(TaskController.class);
     private final TaskRepository repository;
 
     public TaskService(
@@ -29,37 +26,60 @@ public class TaskService {
         this.mapper = mapper;
     }
 
-    public Task getTaskById(Long id) {
+    public Task getTaskById(UserEntity user, Long id) {
         TaskEntity entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException(
                 "Not found task by id = " + id));
-
+        if (user.getRole() == Role.EMPLOYEE && !Objects.equals(user.getId(), entity.getAssignedUserId())){
+            throw new AccessDeniedException("EMPLOYEE can only view tasks assigned to them.");
+        }
         return mapper.toDomain(entity);
     }
 
-    public List<Task> getDeadlines(Long userId, LocalDate from, LocalDate to) {
+    public List<Task> getDeadlines(
+            Long userId,
+            LocalDate from,
+            LocalDate to
+    ) {
         if (from.isAfter(to)) {
-            throw new IllegalArgumentException("The start date must not be after the end date.");
+            throw new IllegalArgumentException(
+                    "The start date must not be after the end date."
+            );
         }
 
-        return repository
-                .findAllByAssignedUserIdAndDeadlineDateGreaterThanEqualAndDeadlineDateLessThanOrderByDeadlineDateAsc(
+        LocalDateTime rangeStart = from.atStartOfDay();
+        LocalDateTime rangeEnd = to.plusDays(1).atStartOfDay();
+
+        return repository.findUserDeadlines(
                         userId,
-                        from.atStartOfDay(),
-                        to.plusDays(1).atStartOfDay()
+                        rangeStart,
+                        rangeEnd
                 )
                 .stream()
                 .map(mapper::toDomain)
                 .toList();
     }
 
-    public Page<Task> SearchAllByFilter(TaskSearchFilter filter) {
+    public Page<Task> SearchAllByFilter(TaskSearchFilter filter, UserEntity currentUser) {
         int pageSize = filter.pageSize();
         int pageNumber = filter.pageNumber();
+        TaskSearchFilter effectiveFilter = filter;
+
+        if (currentUser.getRole() == Role.EMPLOYEE) {
+            effectiveFilter = new TaskSearchFilter(
+                    filter.title(),
+                    filter.creatorId(),
+                    currentUser.getId(),
+                    filter.status(),
+                    filter.priority(),
+                    filter.pageSize(),
+                    filter.pageNumber()
+            );
+        }
 
         String sortField = "createDateTime";
-        if (filter.status() == TaskStatus.IN_PROGRESS) {
+        if (effectiveFilter.status() == TaskStatus.IN_PROGRESS) {
             sortField = "startDateTime";
-        } else if (filter.status() == TaskStatus.DONE) {
+        } else if (effectiveFilter.status() == TaskStatus.DONE) {
             sortField = "doneDateTime";
         }
 
@@ -71,11 +91,11 @@ public class TaskService {
         );
 
         Page<TaskEntity> allEntities = repository.searchAllByFilter(
-                filter.title(),
-                filter.assignedUserId(),
-                filter.creatorId(),
-                filter.status(),
-                filter.priority(),
+                effectiveFilter.title(),
+                effectiveFilter.assignedUserId(),
+                effectiveFilter.creatorId(),
+                effectiveFilter.status(),
+                effectiveFilter.priority(),
                 pageable
         );
 
@@ -159,11 +179,8 @@ public class TaskService {
 
     private boolean validUser(Long Id) {
         List<Long> activeUserTasksId = repository.getActiveUserTasks(Id, TaskStatus.IN_PROGRESS);
-        if (activeUserTasksId.size() < 5){
-            return true;
-        }
-        log.info("Task limit exceeded (> 4): ids={}", activeUserTasksId);
-        return false;
+        return activeUserTasksId.size() < 5;
+
     }
 
     public Task doneTask(Long id, UserEntity currentUser) {

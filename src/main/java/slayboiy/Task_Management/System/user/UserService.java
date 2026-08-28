@@ -1,9 +1,10 @@
-package slayboiy.Task_Management.System.security;
+package slayboiy.Task_Management.System.user;
 
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import slayboiy.Task_Management.System.user.dto.UpdateProfileRequest;
 
 import java.io.IOException;
 import java.time.LocalDateTime;

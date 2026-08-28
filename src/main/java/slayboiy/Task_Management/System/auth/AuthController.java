@@ -1,4 +1,4 @@
-package slayboiy.Task_Management.System.security;
+package slayboiy.Task_Management.System.auth;
 
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -9,6 +9,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
+import slayboiy.Task_Management.System.auth.dto.AuthRequest;
+import slayboiy.Task_Management.System.auth.dto.AuthResponse;
+import slayboiy.Task_Management.System.auth.dto.RegisterRequest;
+import slayboiy.Task_Management.System.security.CustomUserDetailsService;
+import slayboiy.Task_Management.System.security.JwtService;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -19,7 +24,11 @@ public class AuthController {
     private final JwtService jwtService;
     private final AuthService authService;
 
-    public AuthController(AuthenticationManager authenticationManager, CustomUserDetailsService userDetailsService, JwtService jwtService, AuthService authService) {
+    public AuthController(
+            AuthenticationManager authenticationManager,
+            CustomUserDetailsService userDetailsService,
+            JwtService jwtService,
+            AuthService authService) {
         this.authenticationManager = authenticationManager;
         this.userDetailsService = userDetailsService;
         this.jwtService = jwtService;

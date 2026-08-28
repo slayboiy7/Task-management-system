@@ -1,4 +1,4 @@
-package slayboiy.Task_Management.System.security;
+package slayboiy.Task_Management.System.user;
 
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;

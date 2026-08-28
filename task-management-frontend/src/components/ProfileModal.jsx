@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { deleteAvatar, updateProfile, uploadAvatar } from '../api';
 import Avatar from './Avatar';
+import { formatRole } from '../utils/formatRole';
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
@@ -121,6 +122,11 @@ const ProfileModal = ({ user, onClose, onUpdated }) => {
                 required
               />
             </div>
+          </div>
+
+          <div className="profile-role-field">
+            <label htmlFor="profile-role">Role</label>
+            <input id="profile-role" value={formatRole(user.role)} readOnly />
           </div>
 
           {error && <div className="profile-error" role="alert">{error}</div>}

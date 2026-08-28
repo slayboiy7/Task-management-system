@@ -1,4 +1,4 @@
-package slayboiy.Task_Management.System;
+package slayboiy.Task_Management.System.task;
 
 
 import jakarta.validation.Valid;
@@ -8,8 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import slayboiy.Task_Management.System.security.Role;
-import slayboiy.Task_Management.System.security.UserEntity;
+import slayboiy.Task_Management.System.user.UserEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -30,11 +29,13 @@ public class TaskController {
 
     @GetMapping("/{id}")
     public ResponseEntity<Task> getTaskById(
-            @PathVariable("id") Long id
+            @PathVariable("id") Long id,
+            @AuthenticationPrincipal UserEntity currentUser
+
     ) {
         log.info("Called getTaskById: id ={}", id);
         return ResponseEntity.status(HttpStatus.OK)
-                .body(taskService.getTaskById(id));
+                .body(taskService.getTaskById(currentUser, id));
     }
 
     @GetMapping("/deadlines")
@@ -43,11 +44,12 @@ public class TaskController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @AuthenticationPrincipal UserEntity currentUser
     ) {
+        log.info("Called deadlines");
         return taskService.getDeadlines(currentUser.getId(), from, to);
     }
 
     @GetMapping()
-    public ResponseEntity<Page<Task>> getAllTask(
+    public ResponseEntity<Page<Task>> getAllTasks(
             @RequestParam(required = false) String title,
             @RequestParam(required = false) Long creatorId,
             @RequestParam(required = false) Long assignedUserId,
@@ -59,10 +61,6 @@ public class TaskController {
     ) {
         log.info("Called getAllTasks by user={}", currentUser.getEmail());
         
-        if (currentUser.getRole() == Role.EMPLOYEE) {
-            assignedUserId = currentUser.getId();
-        }
-        
         var filter = new TaskSearchFilter(
                 title,
                 creatorId,
@@ -72,7 +70,7 @@ public class TaskController {
                 pageSize,
                 pageNumber
         );
-        Page<Task> tasks = taskService.SearchAllByFilter(filter);
+        Page<Task> tasks = taskService.SearchAllByFilter(filter, currentUser);
         return ResponseEntity.ok()
                 .header("X-Total-Count", String.valueOf(tasks.getTotalElements()))
                 .body(tasks);

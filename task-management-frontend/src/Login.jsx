@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { login } from './api';
 import './Login.css';
+import taskifyLogo from './assets/branding/taskify-logo.png';
 
 const Login = ({ onLogin }) => {
   const [email, setEmail] = useState('');
@@ -31,7 +32,8 @@ const Login = ({ onLogin }) => {
   return (
     <div className="login-container">
       <div className="login-box">
-        <h2>Welcome to TASKIFY</h2>
+        <img className="auth-logo" src={taskifyLogo} alt="TASKIFY" />
+        <h2>Welcome back</h2>
         <p>Please sign in to continue</p>
         
         {successMessage && <div style={{backgroundColor: '#dcfce7', color: '#166534', padding: '12px', borderRadius: '6px', marginBottom: '20px', textAlign: 'center', fontSize: '14px'}}>{successMessage}</div>}

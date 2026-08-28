@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { register } from './api';
 import './Register.css';
+import taskifyLogo from './assets/branding/taskify-logo.png';
 
 const Register = () => {
   const [firstName, setFirstName] = useState('');
@@ -40,7 +41,8 @@ const Register = () => {
   return (
     <div className="register-container">
       <div className="register-box">
-        <h2>Join TASKIFY</h2>
+        <img className="auth-logo" src={taskifyLogo} alt="TASKIFY" />
+        <h2>Create your account</h2>
         <p>Create an account to get started</p>
         
         {error && <div className="error-message">{error}</div>}

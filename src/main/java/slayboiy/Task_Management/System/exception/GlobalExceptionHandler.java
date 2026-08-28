@@ -1,4 +1,4 @@
-package slayboiy.Task_Management.System;
+package slayboiy.Task_Management.System.exception;
 
 
 import jakarta.persistence.EntityNotFoundException;
@@ -78,7 +78,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponseDto> handleAccessDeniedException(
             AccessDeniedException e
     ){
-        log.warn("Handle AccessDeniedException", e);
+        log.error("Handle AccessDeniedException", e);
 
         var errorDto = new ErrorResponseDto(
                 "Access Denied",

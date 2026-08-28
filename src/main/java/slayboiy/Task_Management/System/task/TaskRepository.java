@@ -1,4 +1,4 @@
-package slayboiy.Task_Management.System;
+package slayboiy.Task_Management.System.task;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,12 +20,6 @@ WHERE r.assignedUserId = :assignedUserId AND r.status = :status
             @Param("assignedUserId") Long  assignedUserId,
             @Param("status") TaskStatus status);
 
-    List<TaskEntity> findAllByAssignedUserIdAndDeadlineDateGreaterThanEqualAndDeadlineDateLessThanOrderByDeadlineDateAsc(
-            Long assignedUserId,
-            LocalDateTime from,
-            LocalDateTime to
-    );
-
     @Query("""
 SELECT r from TaskEntity r
 WHERE (cast(:title as string) IS NULL OR LOWER(r.title) LIKE LOWER(CONCAT('%', cast(:title as string), '%'))) AND 
@@ -41,6 +35,20 @@ WHERE (cast(:title as string) IS NULL OR LOWER(r.title) LIKE LOWER(CONCAT('%', c
             @Param("status") TaskStatus status,
             @Param("priority") TaskPriority priority,
             Pageable pageable
+    );
+
+    @Query("""
+        SELECT task
+        FROM TaskEntity task
+        WHERE task.assignedUserId = :userId
+          AND task.deadlineDate >= :from
+          AND task.deadlineDate < :to
+        ORDER BY task.deadlineDate ASC
+        """)
+    List<TaskEntity> findUserDeadlines(
+            @Param("userId") Long userId,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to
     );
 
 }

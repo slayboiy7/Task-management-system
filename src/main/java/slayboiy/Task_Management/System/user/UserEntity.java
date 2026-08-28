@@ -1,4 +1,4 @@
-package slayboiy.Task_Management.System.security;
+package slayboiy.Task_Management.System.user;
 
 import jakarta.persistence.*;
 import org.springframework.security.core.GrantedAuthority;

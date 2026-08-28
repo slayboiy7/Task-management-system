@@ -1,4 +1,7 @@
-package slayboiy.Task_Management.System.security;
+package slayboiy.Task_Management.System.user.dto;
+
+import slayboiy.Task_Management.System.user.Role;
+import slayboiy.Task_Management.System.user.UserEntity;
 
 public record UserDto(
         Long id,

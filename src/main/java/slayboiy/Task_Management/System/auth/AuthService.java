@@ -1,7 +1,11 @@
-package slayboiy.Task_Management.System.security;
+package slayboiy.Task_Management.System.auth;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import slayboiy.Task_Management.System.auth.dto.RegisterRequest;
+import slayboiy.Task_Management.System.user.Role;
+import slayboiy.Task_Management.System.user.UserEntity;
+import slayboiy.Task_Management.System.user.UserRepository;
 
 @Service
 public class AuthService {

@@ -1,4 +1,4 @@
-package slayboiy.Task_Management.System;
+package slayboiy.Task_Management.System.task;
 
 import jakarta.persistence.*;
 
