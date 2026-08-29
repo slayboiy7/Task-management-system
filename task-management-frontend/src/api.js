@@ -34,6 +34,7 @@ api.interceptors.response.use(
 
 export const login = (credentials) => api.post('/api/auth/login', credentials);
 export const register = (credentials) => api.post('/api/auth/register', credentials);
+export const logout = () => api.post('/api/auth/logout');
 export const fetchUsers = () => api.get('/api/users');
 export const fetchCurrentUser = () => api.get('/api/users/me');
 export const updateProfile = (profile) => api.put('/api/users/me', profile);

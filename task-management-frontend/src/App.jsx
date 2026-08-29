@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import './App.css';
-import { fetchTasks, deleteTask, startTask, completeTask, fetchUsers, fetchCurrentUser } from './api';
+import { fetchTasks, deleteTask, startTask, completeTask, fetchUsers, fetchCurrentUser, logout } from './api';
 import TaskList from './components/TaskList';
 import TaskForm from './components/TaskForm';
 import CategoryView from './components/CategoryView';
@@ -86,13 +86,20 @@ function App() {
     navigate('/', { replace: true });
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('userEmail');
-    setToken(null);
-    setUserEmail(null);
-    setCurrentUser(null);
-    setUsers([]);
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      console.error('Failed to revoke token', error);
+    } finally {
+      localStorage.removeItem('token');
+      localStorage.removeItem('userEmail');
+      setToken(null);
+      setUserEmail(null);
+      setCurrentUser(null);
+      setUsers([]);
+      navigate('/login', { replace: true });
+    }
   };
 
   const handleProfileUpdated = (updatedUser) => {
