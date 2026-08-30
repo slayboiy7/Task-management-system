@@ -68,6 +68,7 @@ export const fetchTasks = (status = null, pageNumber = 0, pageSize = 5, extraFil
 };
 export const fetchTaskById = (id) => api.get(`/api/tasks/${id}`);
 export const fetchDeadlines = (from, to) => api.get('/api/tasks/deadlines', { params: { from, to } });
+export const fetchAdminDashboard = (month) => api.get('/api/admin/dashboard', { params: { month } });
 export const createTask = (task) => api.post('/api/tasks', task);
 export const updateTask = (id, task) => api.put(`/api/tasks/${id}`, task);
 export const deleteTask = (id) => api.delete(`/api/tasks/${id}`);

@@ -51,4 +51,40 @@ WHERE (cast(:title as string) IS NULL OR LOWER(r.title) LIKE LOWER(CONCAT('%', c
             @Param("to") LocalDateTime to
     );
 
+    @Query("""
+    SELECT COUNT(task)
+    FROM TaskEntity task
+    WHERE task.createDateTime >= :from
+      AND task.createDateTime < :to
+    """)
+    long countCreatedInPeriod(
+            LocalDateTime from,
+            LocalDateTime to
+
+    );
+
+    @Query("""
+        SELECT task.assignedUserId AS userId,
+               COUNT(task.id) AS completed,
+               SUM(CASE
+                       WHEN task.deadlineDate IS NOT NULL
+                            AND task.doneDateTime <= task.deadlineDate THEN 1
+                       ELSE 0
+                   END) AS completedOnTime,
+               SUM(CASE
+                       WHEN task.deadlineDate IS NOT NULL
+                            AND task.doneDateTime > task.deadlineDate THEN 1
+                       ELSE 0
+                   END) AS completedLate
+        FROM TaskEntity task
+        WHERE task.assignedUserId IS NOT NULL
+          AND task.doneDateTime >= :from
+          AND task.doneDateTime < :to
+        GROUP BY task.assignedUserId
+        """)
+    List<UserTaskPerformanceProjection> findUserPerformanceForPeriod(
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to
+    );
+
 }
