@@ -34,6 +34,7 @@ api.interceptors.response.use(
 
 export const login = (credentials) => api.post('/api/auth/login', credentials);
 export const register = (credentials) => api.post('/api/auth/register', credentials);
+export const logout = () => api.post('/api/auth/logout');
 export const fetchUsers = () => api.get('/api/users');
 export const fetchCurrentUser = () => api.get('/api/users/me');
 export const updateProfile = (profile) => api.put('/api/users/me', profile);
@@ -67,6 +68,7 @@ export const fetchTasks = (status = null, pageNumber = 0, pageSize = 5, extraFil
 };
 export const fetchTaskById = (id) => api.get(`/api/tasks/${id}`);
 export const fetchDeadlines = (from, to) => api.get('/api/tasks/deadlines', { params: { from, to } });
+export const fetchAdminDashboard = (month) => api.get('/api/admin/dashboard', { params: { month } });
 export const createTask = (task) => api.post('/api/tasks', task);
 export const updateTask = (id, task) => api.put(`/api/tasks/${id}`, task);
 export const deleteTask = (id) => api.delete(`/api/tasks/${id}`);

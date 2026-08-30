@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import './App.css';
-import { fetchTasks, deleteTask, startTask, completeTask, fetchUsers, fetchCurrentUser } from './api';
+import { fetchTasks, deleteTask, startTask, completeTask, fetchUsers, fetchCurrentUser, logout } from './api';
 import TaskList from './components/TaskList';
 import TaskForm from './components/TaskForm';
 import CategoryView from './components/CategoryView';
@@ -11,7 +11,8 @@ import Register from './Register';
 import Avatar from './components/Avatar';
 import ProfileModal from './components/ProfileModal';
 import CalendarView from './components/CalendarView';
-import { CalendarDays, LayoutDashboard } from 'lucide-react';
+import AdminDashboard from './components/AdminDashboard';
+import { BarChart3, CalendarDays, LayoutDashboard, ShieldX } from 'lucide-react';
 import taskifyIcon from './assets/branding/taskify-icon.png';
 import { formatRole } from './utils/formatRole';
 
@@ -31,6 +32,7 @@ function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const isCalendarView = location.pathname === '/calendar';
+  const isAdminView = location.pathname.startsWith('/admin');
 
   const loadTasks = async () => {
     try {
@@ -73,10 +75,10 @@ function App() {
   }, [token]);
 
   useEffect(() => {
-    if (token && !isCalendarView) {
+    if (token && !isCalendarView && !isAdminView) {
       loadTasks();
     }
-  }, [searchFilters, token, isCalendarView]);
+  }, [searchFilters, token, isCalendarView, isAdminView]);
 
   const handleLogin = (newToken, email) => {
     localStorage.setItem('token', newToken);
@@ -86,13 +88,20 @@ function App() {
     navigate('/', { replace: true });
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('userEmail');
-    setToken(null);
-    setUserEmail(null);
-    setCurrentUser(null);
-    setUsers([]);
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      console.error('Failed to revoke token', error);
+    } finally {
+      localStorage.removeItem('token');
+      localStorage.removeItem('userEmail');
+      setToken(null);
+      setUserEmail(null);
+      setCurrentUser(null);
+      setUsers([]);
+      navigate('/login', { replace: true });
+    }
   };
 
   const handleProfileUpdated = (updatedUser) => {
@@ -182,7 +191,7 @@ function App() {
         <img className="app-logo" src={taskifyIcon} alt="TASKIFY" />
         <nav className="sidebar-nav" aria-label="Main navigation">
           <button
-            className={`sidebar-nav-item${!isCalendarView ? ' active' : ''}`}
+            className={`sidebar-nav-item${!isCalendarView && !isAdminView ? ' active' : ''}`}
             onClick={() => navigate('/')}
             title="Board"
           >
@@ -197,6 +206,16 @@ function App() {
             <CalendarDays size={21} />
             <span>Calendar</span>
           </button>
+          {currentUser?.role === 'ADMIN' && (
+            <button
+              className={`sidebar-nav-item${isAdminView ? ' active' : ''}`}
+              onClick={() => navigate('/admin')}
+              title="Admin"
+            >
+              <BarChart3 size={21} />
+              <span>Admin</span>
+            </button>
+          )}
         </nav>
       </aside>
 
@@ -204,7 +223,7 @@ function App() {
       <div className="main-content">
         {/* Top Header */}
         <header className="top-header" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          {!isCalendarView && (
+          {!isCalendarView && !isAdminView && (
             <div style={{ display: 'flex', gap: '1rem', flex: '1', alignItems: 'center' }}>
               <div className="search-bar" style={{ width: '300px' }}>
                 <input
@@ -296,6 +315,17 @@ function App() {
             />
           } />
           <Route path="/calendar" element={<CalendarView onView={setViewingTask} />} />
+          <Route path="/admin" element={
+            currentUser?.role === 'ADMIN' ? (
+              <AdminDashboard />
+            ) : (
+              <section className="access-denied-page">
+                <ShieldX size={34} />
+                <h1>Access denied</h1>
+                <p>Administrator permissions are required.</p>
+              </section>
+            )
+          } />
         </Routes>
 
       {/* Task View Modal */}
