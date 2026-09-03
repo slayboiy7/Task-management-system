@@ -35,7 +35,7 @@ class AdminDashboardServiceTest {
         UserEntity manager = user(1L, "Dmitriy", "Piankov", Role.MANAGER);
         UserTaskPerformanceProjection performance = performance(2L, 8L, 6L, 2L);
 
-        when(taskRepository.countByCreateDateTimeGreaterThanEqualAndCreateDateTimeLessThan(from, to))
+        when(taskRepository.countCreatedInPeriod(from, to))
                 .thenReturn(12L);
         when(taskRepository.findUserPerformanceForPeriod(from, to))
                 .thenReturn(List.of(performance));

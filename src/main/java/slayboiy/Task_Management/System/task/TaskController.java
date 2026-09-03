@@ -12,6 +12,7 @@ import slayboiy.Task_Management.System.user.UserEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
+import slayboiy.Task_Management.System.task.dto.UpdateTaskRequest;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -76,7 +77,7 @@ public class TaskController {
                 .body(tasks);
     }
 
-    @PostMapping()
+    @PostMapping
     public ResponseEntity<Task> createTask(
             @Valid @RequestBody Task taskToCreate,
             @AuthenticationPrincipal UserEntity currentUser
@@ -89,7 +90,7 @@ public class TaskController {
     @PutMapping("/{id}")
     public ResponseEntity<Task> updateTask(
             @PathVariable("id") Long id,
-            @Valid @RequestBody Task taskToUpdate,
+            @Valid @RequestBody UpdateTaskRequest taskToUpdate,
             @AuthenticationPrincipal UserEntity currentUser
     ) {
         log.info("Called updateTask id={}, taskToUpdate={}",

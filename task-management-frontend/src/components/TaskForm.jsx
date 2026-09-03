@@ -5,7 +5,6 @@ const TaskForm = ({ initialData, onClose, onSuccess, users, currentUser }) => {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    creatorId: '',
     assignedUserId: '',
     deadlineDate: '',
     priority: 'Medium'
@@ -19,7 +18,6 @@ const TaskForm = ({ initialData, onClose, onSuccess, users, currentUser }) => {
       setFormData({
         title: initialData.title || '',
         description: initialData.description || '',
-        creatorId: initialData.creatorId || '',
         assignedUserId: initialData.assignedUserId || '',
         deadlineDate: initialData.deadlineDate ? initialData.deadlineDate.substring(0, 16) : '',
         priority: initialData.priority || 'Medium'
@@ -40,7 +38,6 @@ const TaskForm = ({ initialData, onClose, onSuccess, users, currentUser }) => {
     try {
       const payload = {
         ...formData,
-        creatorId: currentUser?.id, // Sent but ignored by backend or used as fallback
         assignedUserId: formData.assignedUserId ? parseInt(formData.assignedUserId) : null,
         deadlineDate: formData.deadlineDate ? new Date(formData.deadlineDate).toISOString() : null
       };

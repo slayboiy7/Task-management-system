@@ -9,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
+import slayboiy.Task_Management.System.task.dto.UpdateTaskRequest;
 import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.util.*;
@@ -121,22 +122,21 @@ public class TaskService {
         return mapper.toDomain(savedTask);
     }
 
-    public Task updateTask(Long id, Task taskToUpdate, UserEntity currentUser) {
+    public Task updateTask(Long id, UpdateTaskRequest taskToUpdate, UserEntity currentUser) {
         var entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException(
                 "Not found task by id = " + id));
+        validateManageAccess(entity, currentUser);
         if (entity.getStatus() == TaskStatus.DONE) {
             throw new IllegalStateException("Cannot change task status from " + entity.getStatus() + "to " + taskToUpdate);
-        }
-        if (currentUser.getRole() == Role.EMPLOYEE && !entity.getCreatorId().equals(currentUser.getId())) {
-             throw new AccessDeniedException("EMPLOYEE can only access tasks assigned to them or created by them.");
-        }
-        if (!Objects.equals(taskToUpdate.creatorId(), entity.getCreatorId())) {
-            throw new IllegalArgumentException("Task creator cannot be changed.");
         }
         entity.setTitle(taskToUpdate.title());
         entity.setDescription(taskToUpdate.description());
 
-        if (currentUser.getRole() != Role.EMPLOYEE) {
+        if (currentUser.getRole() == Role.EMPLOYEE) {
+            if (!Objects.equals(taskToUpdate.assignedUserId(), entity.getAssignedUserId())) {
+                throw new AccessDeniedException("Only MANAGER or ADMIN can reassign tasks.");
+            }
+        } else {
             entity.setAssignedUserId(taskToUpdate.assignedUserId());
         }
         entity.setDeadlineDate(taskToUpdate.deadlineDate());
@@ -149,10 +149,16 @@ public class TaskService {
 
     public void deleteTask(Long id, UserEntity currentUser) {
         var entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException("Not found task by id = " + id));
-        if (currentUser.getRole() == Role.EMPLOYEE && !entity.getCreatorId().equals(currentUser.getId())) {
-             throw new AccessDeniedException("EMPLOYEE can only manage their own tasks.");
-        }
+        validateManageAccess(entity, currentUser);
         repository.deleteById(id);
+    }
+
+    private void validateManageAccess(TaskEntity task, UserEntity currentUser) {
+        if (currentUser.getRole() == Role.EMPLOYEE
+                && (!Objects.equals(task.getCreatorId(), currentUser.getId())
+                || !Objects.equals(task.getAssignedUserId(), currentUser.getId()))) {
+            throw new AccessDeniedException("EMPLOYEE can only manage tasks they created and are currently assigned to.");
+        }
     }
 
     public Task startTask(Long id, UserEntity currentUser) {
