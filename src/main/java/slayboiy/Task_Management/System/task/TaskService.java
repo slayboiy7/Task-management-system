@@ -124,11 +124,9 @@ public class TaskService {
     public Task updateTask(Long id, Task taskToUpdate, UserEntity currentUser) {
         var entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException(
                 "Not found task by id = " + id));
+        validateManageAccess(entity, currentUser);
         if (entity.getStatus() == TaskStatus.DONE) {
             throw new IllegalStateException("Cannot change task status from " + entity.getStatus() + "to " + taskToUpdate);
-        }
-        if (currentUser.getRole() == Role.EMPLOYEE && !entity.getCreatorId().equals(currentUser.getId())) {
-             throw new AccessDeniedException("EMPLOYEE can only access tasks assigned to them or created by them.");
         }
         if (!Objects.equals(taskToUpdate.creatorId(), entity.getCreatorId())) {
             throw new IllegalArgumentException("Task creator cannot be changed.");
@@ -149,10 +147,16 @@ public class TaskService {
 
     public void deleteTask(Long id, UserEntity currentUser) {
         var entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException("Not found task by id = " + id));
-        if (currentUser.getRole() == Role.EMPLOYEE && !entity.getCreatorId().equals(currentUser.getId())) {
-             throw new AccessDeniedException("EMPLOYEE can only manage their own tasks.");
-        }
+        validateManageAccess(entity, currentUser);
         repository.deleteById(id);
+    }
+
+    private void validateManageAccess(TaskEntity task, UserEntity currentUser) {
+        if (currentUser.getRole() == Role.EMPLOYEE
+                && (!Objects.equals(task.getCreatorId(), currentUser.getId())
+                || !Objects.equals(task.getAssignedUserId(), currentUser.getId()))) {
+            throw new AccessDeniedException("EMPLOYEE can only manage tasks they created and are currently assigned to.");
+        }
     }
 
     public Task startTask(Long id, UserEntity currentUser) {

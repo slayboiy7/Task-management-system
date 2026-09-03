@@ -13,6 +13,10 @@ const TaskCard = ({ task, onView, onDelete, onStart, onComplete, onEdit, users, 
   };
 
   const assignedUser = users?.find(user => user.id === task.assignedUserId);
+  const canManage = Boolean(currentUser && (
+    currentUser.role !== 'EMPLOYEE'
+    || (currentUser.id === task.creatorId && currentUser.id === task.assignedUserId)
+  ));
 
   return (
     <div className="task-card" onClick={onView ? () => onView(task) : undefined} style={{ cursor: onView ? 'pointer' : 'default' }}>
@@ -47,10 +51,10 @@ const TaskCard = ({ task, onView, onDelete, onStart, onComplete, onEdit, users, 
           {task.status === 'IN_PROGRESS' && (currentUser?.role !== 'EMPLOYEE' || currentUser?.id === task.assignedUserId) && (
             <button className="btn-icon" onClick={(e) => handleAction(e, onComplete)} title="Complete Task" style={{ color: '#38a169' }}>✔</button>
           )}
-          {task.status !== 'DONE' && (currentUser?.role !== 'EMPLOYEE' || currentUser?.id === task.creatorId) && (
+          {task.status !== 'DONE' && canManage && (
             <button className="btn-icon" onClick={(e) => handleAction(e, onEdit)} title="Edit Task">✎</button>
           )}
-          {(currentUser?.role !== 'EMPLOYEE' || currentUser?.id === task.creatorId) && (
+          {canManage && (
             <button className="btn-icon" onClick={(e) => handleAction(e, onDelete)} title="Delete Task" style={{ color: '#e53e3e' }}>✖</button>
           )}
         </div>
