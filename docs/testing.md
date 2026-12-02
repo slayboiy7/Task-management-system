@@ -14,7 +14,7 @@ PostgreSQL и заданным `JWT_SECRET`.
 запускайте ближайшие unit-тесты.
 
 ```bash
-./mvnw -Dtest=TaskServicePermissionsTest,AdminDashboardServiceTest,TokenRevocationServiceTest,DataSeederProfileTest test
+./mvnw -Dtest=TaskServicePermissionsTest,AdminDashboardServiceTest,TokenRevocationServiceTest,DataSeederProfileTest,FrontendRoutingTest test
 ```
 
 | Тест | Что покрывает |
@@ -23,6 +23,7 @@ PostgreSQL и заданным `JWT_SECRET`.
 | `admin/AdminDashboardServiceTest` | Рейтинг за месяц, метрики сроков и пользователи без завершённых задач |
 | `security/TokenRevocationServiceTest` | Сохранение хеша действующего токена и обработка истёкшего |
 | `user/DataSeederProfileTest` | Включение заполнения демоданными только в профиле `demo` |
+| `frontend/FrontendRoutingTest` | Открытие страниц React по прямой ссылке и защита API от анонимного доступа |
 
 ## Frontend
 

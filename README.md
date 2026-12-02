@@ -213,6 +213,35 @@ npm run build
 
 Ближайшие тесты и сценарии проверки есть в [docs/testing.md](docs/testing.md).
 
+## Ручная публикация на Railway
+
+Корневой [Dockerfile](Dockerfile) собирает React и включает его в JAR.
+Spring Boot отдаёт сайт и `/api` по одному адресу. Для приложения нужна
+отдельная PostgreSQL, а аватары продолжают храниться в её таблице `users`.
+
+1. В [Railway](https://railway.com/) создайте пустой проект и добавьте
+   сервис PostgreSQL и пустой сервис `Taskify`.
+2. Откройте **Variables** у `Taskify` и добавьте переменные из блока ниже.
+   Замените значение `JWT_SECRET` выводом `openssl rand -hex 32`.
+   В ссылках на БД используйте имя её сервиса в Railway. В примере это `Postgres`.
+3. С установленной [Railway CLI](https://docs.railway.com/cli) выполните
+   из корня проекта `railway login`, `railway link` и
+   `railway up --service Taskify`.
+4. Откройте настройки `Taskify` и выберите **Networking → Generate Domain**.
+   По полученной HTTPS-ссылке зарегистрируйте пользователя и создайте задачу.
+   Проверьте обновление страницы внутри категории.
+
+```dotenv
+JWT_SECRET=replace-with-a-random-secret
+SPRING_DATASOURCE_URL=jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}
+SPRING_DATASOURCE_USERNAME=${{Postgres.PGUSER}}
+SPRING_DATASOURCE_PASSWORD=${{Postgres.PGPASSWORD}}
+SERVER_FORWARD_HEADERS_STRATEGY=FRAMEWORK
+```
+
+Для публикации используйте обычный профиль Spring. Сборку образа можно
+проверить командой `docker build -t taskify .`.
+
 ## Безопасность
 
 - Пароли хешируются с помощью BCrypt.
