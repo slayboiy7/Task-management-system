@@ -1,10 +1,12 @@
 package slayboiy.Task_Management.System.user;
 
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 @Component
+@Profile("demo")
 public class DataSeeder implements CommandLineRunner {
 
     private final UserRepository userRepository;

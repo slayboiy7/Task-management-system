@@ -20,6 +20,7 @@ function App() {
   const [token, setToken] = useState(localStorage.getItem('token'));
   const [userEmail, setUserEmail] = useState(localStorage.getItem('userEmail'));
   const [tasks, setTasks] = useState([]);
+  const [taskListVersion, setTaskListVersion] = useState(0);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [viewingTask, setViewingTask] = useState(null);
@@ -34,27 +35,37 @@ function App() {
   const isCalendarView = location.pathname === '/calendar';
   const isAdminView = location.pathname.startsWith('/admin');
 
-  const loadTasks = async () => {
-    try {
-      const [created, inProgress, done] = await Promise.all([
-        fetchTasks('CREATED', 0, 5, searchFilters),
-        fetchTasks('IN_PROGRESS', 0, 5, searchFilters),
-        fetchTasks('DONE', 0, 5, searchFilters)
-      ]);
-      setTasks([
-        ...created.data.content, 
-        ...inProgress.data.content, 
-        ...done.data.content
-      ]);
-      setColumnCounts({
-        CREATED: created.data.page?.totalElements ?? created.data.totalElements ?? 0,
-        IN_PROGRESS: inProgress.data.page?.totalElements ?? inProgress.data.totalElements ?? 0,
-        DONE: done.data.page?.totalElements ?? done.data.totalElements ?? 0
-      });
-    } catch (error) {
-      console.error('Failed to fetch tasks', error);
-    }
-  };
+  useEffect(() => {
+    if (!token || isCalendarView || isAdminView) return;
+
+    let active = true;
+    const loadTasks = async () => {
+      try {
+        const [created, inProgress, done] = await Promise.all([
+          fetchTasks('CREATED', 0, 5, searchFilters),
+          fetchTasks('IN_PROGRESS', 0, 5, searchFilters),
+          fetchTasks('DONE', 0, 5, searchFilters)
+        ]);
+        if (!active) return;
+
+        setTasks([
+          ...created.data.content,
+          ...inProgress.data.content,
+          ...done.data.content
+        ]);
+        setColumnCounts({
+          CREATED: created.data.page?.totalElements ?? created.data.totalElements ?? 0,
+          IN_PROGRESS: inProgress.data.page?.totalElements ?? inProgress.data.totalElements ?? 0,
+          DONE: done.data.page?.totalElements ?? done.data.totalElements ?? 0
+        });
+      } catch (error) {
+        if (active) console.error('Failed to fetch tasks', error);
+      }
+    };
+
+    loadTasks();
+    return () => { active = false; };
+  }, [searchFilters, token, isCalendarView, isAdminView, taskListVersion]);
 
   useEffect(() => {
     const loadUsers = async () => {
@@ -74,11 +85,9 @@ function App() {
     }
   }, [token]);
 
-  useEffect(() => {
-    if (token && !isCalendarView && !isAdminView) {
-      loadTasks();
-    }
-  }, [searchFilters, token, isCalendarView, isAdminView]);
+  const refreshTaskLists = () => {
+    setTaskListVersion(version => version + 1);
+  };
 
   const handleLogin = (newToken, email) => {
     localStorage.setItem('token', newToken);
@@ -122,7 +131,7 @@ function App() {
       try {
         await deleteTask(taskToDelete);
         setTaskToDelete(null);
-        loadTasks();
+        refreshTaskLists();
       } catch (error) {
         console.error('Failed to delete task', error);
       }
@@ -136,7 +145,7 @@ function App() {
   const handleStart = async (id) => {
     try {
       await startTask(id);
-      loadTasks();
+      refreshTaskLists();
     } catch (error) {
       console.error('Failed to start task', error);
       const msg = error.response?.data?.detailedMessage || 'Cannot start task. Please ensure an Assignee ID is set.';
@@ -147,7 +156,7 @@ function App() {
   const handleComplete = async (id) => {
     try {
       await completeTask(id);
-      loadTasks();
+      refreshTaskLists();
     } catch (error) {
       console.error('Failed to complete task', error);
       const msg = error.response?.data?.detailedMessage || 'Cannot complete task. Please ensure Assignee ID and Deadline are set.';
@@ -222,40 +231,44 @@ function App() {
       {/* Main Content Area */}
       <div className="main-content">
         {/* Top Header */}
-        <header className="top-header" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <header className="top-header">
           {!isCalendarView && !isAdminView && (
-            <div style={{ display: 'flex', gap: '1rem', flex: '1', alignItems: 'center' }}>
-              <div className="search-bar" style={{ width: '300px' }}>
+            <div className="task-toolbar" role="group" aria-label="Task filters">
+              <div className="search-bar">
                 <input
-                  type="text"
+                  type="search"
+                  aria-label="Search tasks"
                   placeholder="Search tasks..."
                   value={searchFilters.title}
                   onChange={(e) => setSearchFilters(prev => ({ ...prev, title: e.target.value }))}
-                  style={{ width: '100%' }}
                 />
               </div>
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                <select
-                  value={searchFilters.priority}
-                  onChange={(e) => setSearchFilters(prev => ({ ...prev, priority: e.target.value }))}
-                  style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--border-light)', margin: 0 }}
-                >
-                  <option value="">All Priorities</option>
-                  <option value="High">High</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Low">Low</option>
-                </select>
-                {currentUser?.role !== 'EMPLOYEE' && (
+              <div className="task-filters">
+                <div className="task-filter">
                   <select
-                    value={searchFilters.assignedUserId}
-                    onChange={(e) => setSearchFilters(prev => ({ ...prev, assignedUserId: e.target.value }))}
-                    style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--border-light)', margin: 0 }}
+                    aria-label="Priority"
+                    value={searchFilters.priority}
+                    onChange={(e) => setSearchFilters(prev => ({ ...prev, priority: e.target.value }))}
                   >
-                    <option value="">All Assignees</option>
-                    {users.map(u => (
-                      <option key={u.id} value={u.id}>{u.firstName} {u.lastName}</option>
-                    ))}
+                    <option value="">All Priorities</option>
+                    <option value="High">High</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Low">Low</option>
                   </select>
+                </div>
+                {currentUser?.role !== 'EMPLOYEE' && (
+                  <div className="task-filter">
+                    <select
+                      aria-label="Assignee"
+                      value={searchFilters.assignedUserId}
+                      onChange={(e) => setSearchFilters(prev => ({ ...prev, assignedUserId: e.target.value }))}
+                    >
+                      <option value="">All Assignees</option>
+                      {users.map(u => (
+                        <option key={u.id} value={u.id}>{u.firstName} {u.lastName}</option>
+                      ))}
+                    </select>
+                  </div>
                 )}
               </div>
             </div>
@@ -302,8 +315,10 @@ function App() {
             />
           } />
           <Route path="/category/:categoryKey" element={
-            <CategoryView 
+            <CategoryView
+              key={JSON.stringify([location.pathname, searchFilters])}
               searchFilters={searchFilters}
+              taskListVersion={taskListVersion}
               onView={setViewingTask}
               onBack={handleBackToBoard}
               onDelete={handleDelete}
@@ -348,7 +363,7 @@ function App() {
               onClose={closeForm} 
               onSuccess={() => {
                 closeForm();
-                loadTasks();
+                refreshTaskLists();
               }} 
               users={users}
               currentUser={currentUser}

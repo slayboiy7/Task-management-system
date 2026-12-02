@@ -9,32 +9,42 @@ const categoryTitles = {
   DONE: 'Completed'
 };
 
-const CategoryView = ({ searchFilters, onView, onBack, onDelete, onStart, onComplete, onEdit, users, currentUser }) => {
+const CategoryView = ({ searchFilters, taskListVersion, onView, onBack, onDelete, onStart, onComplete, onEdit, users, currentUser }) => {
   const { categoryKey } = useParams();
   const categoryTitle = categoryTitles[categoryKey] || 'Tasks';
 
   const [tasks, setTasks] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
 
-  const loadPageTasks = async (pageNumber) => {
-    setLoading(true);
-    try {
-      const response = await fetchTasks(categoryKey, pageNumber, 10, searchFilters || {});
-      setTasks(response.data.content || []);
-      setTotalPages(response.data.page?.totalPages ?? response.data.totalPages ?? 1);
-      setPage(pageNumber);
-    } catch (error) {
-      console.error('Failed to fetch category tasks', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    loadPageTasks(0);
-  }, [categoryKey, searchFilters]);
+    let active = true;
+    setLoading(true);
+
+    const loadPageTasks = async () => {
+      try {
+        const { data } = await fetchTasks(categoryKey, page, 10, searchFilters);
+        if (!active) return;
+
+        const nextTotalPages = data.page?.totalPages ?? data.totalPages ?? 1;
+        const lastPage = Math.max(0, nextTotalPages - 1);
+        if (page > lastPage) {
+          setPage(lastPage);
+          return;
+        }
+
+        setTasks(data.content || []);
+        setTotalPages(nextTotalPages);
+      } catch (error) {
+        if (active) console.error('Failed to fetch category tasks', error);
+      }
+      if (active) setLoading(false);
+    };
+
+    loadPageTasks();
+    return () => { active = false; };
+  }, [categoryKey, page, searchFilters, taskListVersion]);
 
   return (
     <div className="category-view">
@@ -70,7 +80,7 @@ const CategoryView = ({ searchFilters, onView, onBack, onDelete, onStart, onComp
         <div className="pagination">
           <button 
             disabled={page === 0 || loading} 
-            onClick={() => loadPageTasks(page - 1)}
+            onClick={() => setPage(current => current - 1)}
           >
             &laquo; Prev
           </button>
@@ -79,7 +89,7 @@ const CategoryView = ({ searchFilters, onView, onBack, onDelete, onStart, onComp
           </span>
           <button 
             disabled={page >= totalPages - 1 || loading} 
-            onClick={() => loadPageTasks(page + 1)}
+            onClick={() => setPage(current => current + 1)}
           >
             Next &raquo;
           </button>

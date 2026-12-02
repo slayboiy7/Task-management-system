@@ -24,7 +24,7 @@ Taskify — полнофункциональное приложение для �
 
 | Роль | Права |
 | --- | --- |
-| `EMPLOYEE` | Просматривает и выполняет назначенные ему задачи, создаёт личные задачи и может управлять задачей, только пока одновременно является её создателем и текущим исполнителем |
+| `EMPLOYEE` | Просматривает и выполняет назначенные ему задачи, создаёт личные задачи. Для редактирования и удаления должен быть автором и текущим исполнителем задачи |
 | `MANAGER` | Просматривает все задачи, управляет ими и назначает задачи пользователям |
 | `ADMIN` | Имеет права управления задачами и эксклюзивный доступ к административному дашборду |
 
@@ -62,22 +62,12 @@ Taskify — полнофункциональное приложение для �
 
 ## Архитектура
 
-```text
-React + Vite
-     |
-     | HTTP / JSON / multipart-form-data
-     | Authorization: Bearer <JWT>
-     v
-Spring Boot REST API
-     |
-     | Spring Data JPA / Hibernate
-     v
-PostgreSQL
-```
-
 Backend построен по структуре controller-service-repository. DTO определяют
 контракты API, Spring Security проверяет JWT и роли, а React-приложение
 обращается к API через общий Axios-клиент.
+
+Подробнее в [документации Taskify](docs/README.md). Порядок работы над
+изменениями описан в [AGENTS.md](AGENTS.md).
 
 ## Структура проекта
 
@@ -100,78 +90,60 @@ Backend построен по структуре controller-service-repository. 
 ## Требования
 
 - JDK 22
-- PostgreSQL
+- Docker с Compose v2 для локальной PostgreSQL или установленный PostgreSQL
 - Node.js `20.19+` или `22.12+`
 - npm
 
 Maven Wrapper уже включён в проект, поэтому устанавливать Maven отдельно не
 требуется.
 
-## Настройка
-
-По умолчанию в `application.properties` указано следующее подключение к базе
-данных:
-
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/postgres
-spring.datasource.username=postgres
-spring.datasource.password=root
-```
-
-Создайте базу данных и пользователя PostgreSQL, соответствующих этим настройкам,
-либо измените конфигурацию под своё окружение. Сейчас Hibernate автоматически
-обновляет схему базы данных с помощью параметра
-`spring.jpa.hibernate.ddl-auto=update`.
-
-Создайте файл `.env` в корне репозитория:
-
-```dotenv
-JWT_SECRET=replace-with-a-random-secret-of-at-least-32-bytes
-```
-
-Сгенерировать подходящий секрет можно командой:
-
-```bash
-openssl rand -base64 32
-```
-
-Не добавляйте `.env` в Git. Этот файл уже указан в `.gitignore`.
-
-По умолчанию frontend обращается к `http://localhost:8080`. Чтобы использовать
-другой адрес backend, создайте `task-management-frontend/.env.local`:
-
-```dotenv
-VITE_API_URL=http://localhost:8081
-```
-
 ## Локальный запуск
 
-### 1. Запуск backend
-
-Выполните из корневого каталога проекта:
-
 ```bash
-./mvnw spring-boot:run
+test -f .env || cp .env.example .env
+openssl rand -hex 32
 ```
 
-API будет доступен по адресу `http://localhost:8080`.
-
-### 2. Запуск frontend
-
-Откройте второй терминал и выполните:
+Укажите сгенерированное значение в `JWT_SECRET`, если оно ещё не настроено.
+При занятом порте `5432` измените `POSTGRES_PORT` в `.env`. Для новой
+установки остальные параметры PostgreSQL берутся из шаблона.
 
 ```bash
-cd task-management-frontend
-npm ci
-npm run dev
+./run-local.sh db
+./run-local.sh backend
 ```
 
-Откройте `http://localhost:5173` в браузере.
+Из корня репозитория во втором терминале установите зависимости и запустите
+frontend.
 
-## Начальные пользователи
+```bash
+npm --prefix task-management-frontend ci
+./run-local.sh frontend
+```
 
-Если таблица `users` пустая, при запуске backend создаёт следующие тестовые
-учётные записи:
+Откройте `http://localhost:5173`. API доступен по `http://localhost:8080`.
+Чтобы указать другой адрес API, скопируйте
+`task-management-frontend/.env.example` в `task-management-frontend/.env.local`
+и обновите `VITE_API_URL`. Локальные файлы с настройками игнорируются Git.
+
+С установленным PostgreSQL пропустите команду `db` и укажите в `.env`
+параметры существующего подключения. При отсутствии параметров backend
+использует локальный PostgreSQL на порте `5432` с базой `postgres`,
+пользователем `postgres` и паролем `root`. Для удалённой базы задайте
+`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` и
+`SPRING_DATASOURCE_PASSWORD` в окружении.
+
+Остановите frontend и backend через Ctrl+C. Команда `./run-local.sh stop-db`
+останавливает Compose PostgreSQL с сохранением данных.
+
+## Демонстрационные пользователи
+
+Чтобы получить тестовые аккаунты для всех трёх ролей, запустите backend
+с профилем `demo` на отдельной локальной базе с пустой таблицей `users`.
+
+```bash
+SPRING_PROFILES_ACTIVE=demo ./run-local.sh backend
+```
 
 | Роль | Электронная почта | Пароль |
 | --- | --- | --- |
@@ -179,8 +151,8 @@ npm run dev
 | Менеджер | `manager@test.com` | `password` |
 | Сотрудник | `employee@test.com` | `password` |
 
-Эти данные предназначены только для локальной разработки. Перед публикацией
-приложения их необходимо заменить или удалить.
+При обычном запуске пользователи создаются через регистрацию. Аккаунты,
+созданные в деморежиме, сохраняются в той БД, где был включён профиль.
 
 ## Основные API-эндпоинты
 
@@ -189,6 +161,7 @@ npm run dev
 | `POST` | `/api/auth/register` | Регистрация сотрудника |
 | `POST` | `/api/auth/login` | Аутентификация и получение JWT |
 | `POST` | `/api/auth/logout` | Отзыв текущего JWT |
+| `GET` | `/api/users` | Список пользователей |
 | `GET` | `/api/users/me` | Получение текущего профиля |
 | `PUT` | `/api/users/me` | Обновление текущего профиля |
 | `POST` | `/api/users/me/avatar` | Загрузка аватара в формате multipart |
@@ -223,10 +196,11 @@ Authorization: Bearer <token>
 
 ## Тестирование и сборка
 
-Запуск тестов backend:
+Используйте отдельную PostgreSQL и заданный `JWT_SECRET` для полного
+набора тестов и сборки backend.
 
 ```bash
-./mvnw clean test
+./mvnw --batch-mode --no-transfer-progress clean verify
 ```
 
 Проверка и production-сборка frontend:
@@ -236,6 +210,8 @@ cd task-management-frontend
 npm run lint
 npm run build
 ```
+
+Ближайшие тесты и сценарии проверки есть в [docs/testing.md](docs/testing.md).
 
 ## Безопасность
 
