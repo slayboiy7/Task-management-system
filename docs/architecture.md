@@ -17,6 +17,10 @@ React-приложение обращается к Spring Boot REST API. Backend
 | `admin` | Месячная статистика и рейтинг через проекции `TaskRepository` и данные пользователей |
 | `exception` | Преобразование ошибок контроллеров в JSON с `message`, `detailedMessage` и `errorTime` |
 
+В модуле `task` пакет `api` содержит контроллер и DTO запроса, `service` —
+сервис, параметры поиска и маппер, а `persistence` — JPA-сущность,
+репозиторий и проекцию статистики.
+
 На примере задач `TaskController` принимает запрос и текущего пользователя,
 `TaskService` проверяет доступ и выполняет операцию, `TaskRepository` читает
 или сохраняет `TaskEntity`, а `TaskMapper` переводит сущность в структуру

@@ -174,6 +174,7 @@ SPRING_PROFILES_ACTIVE=demo ./run-local.sh backend
 | `DELETE` | `/api/tasks/{id}` | Удаление задачи |
 | `POST` | `/api/tasks/{id}/start` | Начало выполнения задачи |
 | `POST` | `/api/tasks/{id}/complete` | Завершение задачи |
+| `POST` | `/api/tasks/{id}/reopen` | Возврат завершённой задачи в работу |
 | `GET` | `/api/tasks/deadlines?from=YYYY-MM-DD&to=YYYY-MM-DD` | Получение персональных дедлайнов |
 | `GET` | `/api/admin/dashboard?month=YYYY-MM` | Получение административной статистики |
 
@@ -182,6 +183,29 @@ SPRING_PROFILES_ACTIVE=demo ./run-local.sh backend
 ```http
 Authorization: Bearer <token>
 ```
+
+## Фильтрация и выполнение задач
+
+`GET /api/tasks` принимает необязательные границы дедлайна `from` и `to`
+в формате `YYYY-MM-DD`. Обе даты включаются в диапазон. На доске границы
+задаются полями **From** и **To**.
+
+Примеры для дня, календарной недели и месяца соответственно:
+
+```http
+GET /api/tasks?from=2026-12-17&to=2026-12-17
+GET /api/tasks?from=2026-12-14&to=2026-12-20&completed=false
+GET /api/tasks?from=2026-12-01&to=2026-12-31&completed=true
+```
+
+`completed=true` выбирает задачи в `DONE`, а `completed=false` —
+`CREATED` и `IN_PROGRESS`. Без параметра доступны все статусы с учётом
+остальных фильтров и прав пользователя.
+
+После создания вызовите `/start`, затем `/complete`. Вызов `/reopen`
+возвращает задачу в `IN_PROGRESS` и очищает `doneDateTime`.
+Сотрудник может открыть только назначенную ему задачу. Для исполнителя
+действует лимит в пять активных задач.
 
 ## Хранение аватаров
 

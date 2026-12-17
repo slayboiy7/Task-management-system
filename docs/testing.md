@@ -9,9 +9,11 @@ PostgreSQL и заданным `JWT_SECRET`.
 ./mvnw --batch-mode --no-transfer-progress clean verify
 ```
 
-`TaskManagementSystemApplicationTests` загружает Spring-контекст, который
-подключается к PostgreSQL и может обновить схему. Для проверок без PostgreSQL
-запускайте ближайшие unit-тесты.
+`TaskManagementSystemApplicationTests` и `TaskApiTest` загружают Spring-контекст
+с PostgreSQL. `TaskApiTest` отправляет запросы через MockMvc с JWT, создаёт
+свои данные и откатывает транзакцию после каждого теста. Все тесты находятся
+в пакете `slayboiy.Task_Management.System.tests` под `src/test/java`.
+Для проверок без PostgreSQL можно запустить:
 
 ```bash
 ./mvnw -Dtest=TaskServicePermissionsTest,AdminDashboardServiceTest,TokenRevocationServiceTest,DataSeederProfileTest,FrontendRoutingTest test
@@ -19,11 +21,13 @@ PostgreSQL и заданным `JWT_SECRET`.
 
 | Тест | Что покрывает |
 | --- | --- |
-| `task/TaskServicePermissionsTest` | Авторство, назначение, смена исполнителя и сочетания ролей при управлении задачами |
-| `admin/AdminDashboardServiceTest` | Рейтинг за месяц, метрики сроков и пользователи без завершённых задач |
-| `security/TokenRevocationServiceTest` | Сохранение хеша действующего токена и обработка истёкшего |
-| `user/DataSeederProfileTest` | Включение заполнения демоданными только в профиле `demo` |
-| `frontend/FrontendRoutingTest` | Открытие страниц React по прямой ссылке и защита API от анонимного доступа |
+| `TaskApiTest` | CRUD, завершение и повторное открытие, диапазоны дедлайнов, фильтр `completed`, ответы 400, 403 и 404 |
+| `TaskManagementSystemApplicationTests` | Запуск Spring-контекста с PostgreSQL |
+| `TaskServicePermissionsTest` | Авторство, назначение, смена исполнителя и сочетания ролей при управлении задачами |
+| `AdminDashboardServiceTest` | Рейтинг за месяц, метрики сроков и пользователи без завершённых задач |
+| `TokenRevocationServiceTest` | Сохранение хеша действующего токена и обработка истёкшего |
+| `DataSeederProfileTest` | Включение заполнения демоданными только в профиле `demo` |
+| `FrontendRoutingTest` | Открытие страниц React по прямой ссылке и защита API от анонимного доступа |
 
 ## Frontend
 
