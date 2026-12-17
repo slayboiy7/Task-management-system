@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import './App.css';
-import { fetchTasks, deleteTask, startTask, completeTask, fetchUsers, fetchCurrentUser, logout } from './api';
+import { fetchTasks, deleteTask, startTask, completeTask, reopenTask, fetchUsers, fetchCurrentUser, logout } from './api';
 import TaskList from './components/TaskList';
 import TaskForm from './components/TaskForm';
 import CategoryView from './components/CategoryView';
@@ -25,7 +25,9 @@ function App() {
   const [editingTask, setEditingTask] = useState(null);
   const [viewingTask, setViewingTask] = useState(null);
   const [columnCounts, setColumnCounts] = useState({ CREATED: 0, IN_PROGRESS: 0, DONE: 0 });
-  const [searchFilters, setSearchFilters] = useState({ title: '', priority: '', assignedUserId: '' });
+  const [searchFilters, setSearchFilters] = useState({
+    title: '', priority: '', assignedUserId: '', from: '', to: ''
+  });
   const [users, setUsers] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -164,6 +166,15 @@ function App() {
     }
   };
 
+  const handleReopen = async (id) => {
+    try {
+      await reopenTask(id);
+      refreshTaskLists();
+    } catch (error) {
+      alert(error.response?.data?.detailedMessage || 'Could not reopen the task.');
+    }
+  };
+
   const handleEdit = (task) => {
     setEditingTask(task);
     setIsFormOpen(true);
@@ -244,6 +255,28 @@ function App() {
                 />
               </div>
               <div className="task-filters">
+                <label className="task-date-filter">
+                  From
+                  <input
+                    type="date"
+                    value={searchFilters.from}
+                    max={searchFilters.to || undefined}
+                    onChange={({ target: { value } }) => setSearchFilters(prev =>
+                      value && prev.to && value > prev.to ? prev : { ...prev, from: value }
+                    )}
+                  />
+                </label>
+                <label className="task-date-filter">
+                  To
+                  <input
+                    type="date"
+                    value={searchFilters.to}
+                    min={searchFilters.from || undefined}
+                    onChange={({ target: { value } }) => setSearchFilters(prev =>
+                      value && prev.from && value < prev.from ? prev : { ...prev, to: value }
+                    )}
+                  />
+                </label>
                 <div className="task-filter">
                   <select
                     aria-label="Priority"
@@ -308,6 +341,7 @@ function App() {
               onDelete={handleDelete}
               onStart={handleStart}
               onComplete={handleComplete}
+              onReopen={handleReopen}
               onEdit={handleEdit}
               onSelectCategory={handleSelectCategory}
               users={users}
@@ -324,6 +358,7 @@ function App() {
               onDelete={handleDelete}
               onStart={handleStart}
               onComplete={handleComplete}
+              onReopen={handleReopen}
               onEdit={handleEdit}
               users={users}
               currentUser={currentUser}

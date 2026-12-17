@@ -1,6 +1,6 @@
 import TaskCard from './TaskCard';
 
-const TaskList = ({ tasks, columnCounts, onView, onDelete, onStart, onComplete, onEdit, onSelectCategory, users, currentUser }) => {
+const TaskList = ({ tasks, columnCounts, onView, onDelete, onStart, onComplete, onReopen, onEdit, onSelectCategory, users, currentUser }) => {
   const groupedTasks = {
     CREATED: [],
     IN_PROGRESS: [],
@@ -50,6 +50,7 @@ const TaskList = ({ tasks, columnCounts, onView, onDelete, onStart, onComplete, 
                 onDelete={() => onDelete(task.id)}
                 onStart={() => onStart(task.id)}
                 onComplete={() => onComplete(task.id)}
+                onReopen={() => onReopen(task.id)}
                 onEdit={() => onEdit(task)}
                 users={users}
                 currentUser={currentUser}

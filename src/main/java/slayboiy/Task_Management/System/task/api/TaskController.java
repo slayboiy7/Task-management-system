@@ -1,4 +1,4 @@
-package slayboiy.Task_Management.System.task;
+package slayboiy.Task_Management.System.task.api;
 
 
 import jakarta.validation.Valid;
@@ -8,11 +8,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import slayboiy.Task_Management.System.task.*;
+import slayboiy.Task_Management.System.task.Task;
+import slayboiy.Task_Management.System.task.TaskPriority;
+import slayboiy.Task_Management.System.task.service.TaskSearchFilter;
+import slayboiy.Task_Management.System.task.service.TaskService;
 import slayboiy.Task_Management.System.user.UserEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
-import slayboiy.Task_Management.System.task.dto.UpdateTaskRequest;
+import slayboiy.Task_Management.System.task.api.dto.UpdateTaskRequest;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -55,13 +60,16 @@ public class TaskController {
             @RequestParam(required = false) Long creatorId,
             @RequestParam(required = false) Long assignedUserId,
             @RequestParam(required = false) TaskStatus status,
+            @RequestParam(required = false) Boolean completed,
             @RequestParam(required = false) TaskPriority priority,
             @RequestParam(defaultValue = "10") Integer pageSize,
             @RequestParam(defaultValue = "0") Integer pageNumber,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @AuthenticationPrincipal UserEntity currentUser
     ) {
         log.info("Called getAllTasks by user={}", currentUser.getEmail());
-        
+
         var filter = new TaskSearchFilter(
                 title,
                 creatorId,
@@ -69,7 +77,10 @@ public class TaskController {
                 status,
                 priority,
                 pageSize,
-                pageNumber
+                pageNumber,
+                from,
+                to,
+                completed
         );
         Page<Task> tasks = taskService.SearchAllByFilter(filter, currentUser);
         return ResponseEntity.ok()
@@ -120,6 +131,15 @@ public class TaskController {
         var started = taskService.startTask(id, currentUser);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(started);
+    }
+
+    @PostMapping("/{id}/reopen")
+    public ResponseEntity<Task> reopenTask(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserEntity currentUser
+    ) {
+        log.info("Called reopen task id={}", id);
+        return ResponseEntity.ok(taskService.reopenTask(id, currentUser));
     }
 
     @PostMapping("{id}/complete")

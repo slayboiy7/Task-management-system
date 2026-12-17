@@ -1,7 +1,11 @@
-package slayboiy.Task_Management.System.task;
+package slayboiy.Task_Management.System.task.service;
 
 
 import jakarta.persistence.EntityNotFoundException;
+import slayboiy.Task_Management.System.task.*;
+import slayboiy.Task_Management.System.task.Task;
+import slayboiy.Task_Management.System.task.persistence.TaskEntity;
+import slayboiy.Task_Management.System.task.persistence.TaskRepository;
 import slayboiy.Task_Management.System.user.Role;
 import slayboiy.Task_Management.System.user.UserEntity;
 import org.springframework.stereotype.Service;
@@ -9,7 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
-import slayboiy.Task_Management.System.task.dto.UpdateTaskRequest;
+import slayboiy.Task_Management.System.task.api.dto.UpdateTaskRequest;
 import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.util.*;
@@ -46,7 +50,6 @@ public class TaskService {
                     "The start date must not be after the end date."
             );
         }
-
         LocalDateTime rangeStart = from.atStartOfDay();
         LocalDateTime rangeEnd = to.plusDays(1).atStartOfDay();
 
@@ -61,9 +64,18 @@ public class TaskService {
     }
 
     public Page<Task> SearchAllByFilter(TaskSearchFilter filter, UserEntity currentUser) {
+        LocalDate from = filter.from();
+        LocalDate to = filter.to();
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new IllegalArgumentException("The start date must not be after the end date.");
+        }
+        LocalDateTime rangeStart = from == null ? null : from.atStartOfDay();
+        LocalDateTime rangeEnd = to == null ? null : to.plusDays(1).atStartOfDay();
+
         int pageSize = filter.pageSize();
         int pageNumber = filter.pageNumber();
         TaskSearchFilter effectiveFilter = filter;
+
 
         if (currentUser.getRole() == Role.EMPLOYEE) {
             effectiveFilter = new TaskSearchFilter(
@@ -73,7 +85,10 @@ public class TaskService {
                     filter.status(),
                     filter.priority(),
                     filter.pageSize(),
-                    filter.pageNumber()
+                    filter.pageNumber(),
+                    from,
+                    to,
+                    filter.completed()
             );
         }
 
@@ -97,6 +112,9 @@ public class TaskService {
                 effectiveFilter.creatorId(),
                 effectiveFilter.status(),
                 effectiveFilter.priority(),
+                rangeStart,
+                rangeEnd,
+                effectiveFilter.completed(),
                 pageable
         );
 
@@ -187,6 +205,24 @@ public class TaskService {
         List<Long> activeUserTasksId = repository.getActiveUserTasks(Id, TaskStatus.IN_PROGRESS);
         return activeUserTasksId.size() < 5;
 
+    }
+
+    public Task reopenTask(Long id, UserEntity currentUser) {
+        var task = repository.findById(id).orElseThrow(() -> new EntityNotFoundException(
+                "Not found task by id = " + id));
+        Long assignee = task.getAssignedUserId();
+        if (currentUser.getRole() == Role.EMPLOYEE && !Objects.equals(assignee, currentUser.getId())) {
+            throw new AccessDeniedException("EMPLOYEE can only reopen their assigned tasks.");
+        }
+        if (task.getStatus() != TaskStatus.DONE) {
+            throw new IllegalStateException("Only a completed task can be reopened.");
+        }
+        if (assignee == null || !validUser(assignee)) {
+            throw new IllegalArgumentException("Reopening requires an assignee with fewer than 5 active tasks.");
+        }
+        task.setStatus(TaskStatus.IN_PROGRESS);
+        task.setDoneDateTime(null);
+        return mapper.toDomain(repository.save(task));
     }
 
     public Task doneTask(Long id, UserEntity currentUser) {

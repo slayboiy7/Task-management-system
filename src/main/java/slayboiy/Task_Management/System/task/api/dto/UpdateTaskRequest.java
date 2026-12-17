@@ -1,4 +1,4 @@
-package slayboiy.Task_Management.System.task.dto;
+package slayboiy.Task_Management.System.task.api.dto;
 
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotNull;

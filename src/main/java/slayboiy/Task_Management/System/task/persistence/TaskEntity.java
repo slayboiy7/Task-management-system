@@ -1,6 +1,9 @@
-package slayboiy.Task_Management.System.task;
+package slayboiy.Task_Management.System.task.persistence;
+
+import slayboiy.Task_Management.System.task.TaskStatus;
 
 import jakarta.persistence.*;
+import slayboiy.Task_Management.System.task.TaskPriority;
 
 import java.time.LocalDateTime;
 

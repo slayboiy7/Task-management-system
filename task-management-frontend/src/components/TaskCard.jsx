@@ -1,6 +1,7 @@
 import Avatar from './Avatar';
+import { RotateCcw } from 'lucide-react';
 
-const TaskCard = ({ task, onView, onDelete, onStart, onComplete, onEdit, users, currentUser }) => {
+const TaskCard = ({ task, onView, onDelete, onStart, onComplete, onReopen, onEdit, users, currentUser }) => {
   const formatDate = (dateString) => {
     if (!dateString) return '';
     const date = new Date(dateString);
@@ -45,6 +46,13 @@ const TaskCard = ({ task, onView, onDelete, onStart, onComplete, onEdit, users, 
         </div>
 
         <div className="card-actions">
+          {task.status === 'DONE' && task.assignedUserId != null && currentUser &&
+            (currentUser.role !== 'EMPLOYEE' || currentUser.id === task.assignedUserId) && (
+              <button type="button" className="btn-icon" onClick={(e) => handleAction(e, onReopen)}
+                title="Reopen task" aria-label="Reopen task">
+                <RotateCcw size={15} />
+              </button>
+            )}
           {task.status !== 'IN_PROGRESS' && task.status !== 'DONE' && (currentUser?.role !== 'EMPLOYEE' || currentUser?.id === task.assignedUserId) && (
             <button className="btn-icon" onClick={(e) => handleAction(e, onStart)} title="Start Task">▶</button>
           )}

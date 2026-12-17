@@ -1,4 +1,4 @@
-package slayboiy.Task_Management.System.task;
+package slayboiy.Task_Management.System.task.persistence;
 
 public interface UserTaskPerformanceProjection {
 

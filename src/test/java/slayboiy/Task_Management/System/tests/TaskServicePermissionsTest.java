@@ -1,4 +1,9 @@
-package slayboiy.Task_Management.System.task;
+package slayboiy.Task_Management.System.tests;
+
+import slayboiy.Task_Management.System.task.TaskStatus;
+
+import org.junit.jupiter.api.Assertions;
+import org.mockito.Mockito;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -6,7 +11,11 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.Arguments;
 import org.springframework.security.access.AccessDeniedException;
-import slayboiy.Task_Management.System.task.dto.UpdateTaskRequest;
+import slayboiy.Task_Management.System.task.persistence.TaskEntity;
+import slayboiy.Task_Management.System.task.service.TaskMapper;
+import slayboiy.Task_Management.System.task.persistence.TaskRepository;
+import slayboiy.Task_Management.System.task.api.dto.UpdateTaskRequest;
+import slayboiy.Task_Management.System.task.service.TaskService;
 import slayboiy.Task_Management.System.user.Role;
 import slayboiy.Task_Management.System.user.UserEntity;
 
@@ -17,11 +26,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.when;
 
 class TaskServicePermissionsTest {
-    private final TaskRepository repository = mock(TaskRepository.class);
+    private final TaskRepository repository = Mockito.mock(TaskRepository.class);
     private final TaskMapper mapper = new TaskMapper();
     private final TaskService service = new TaskService(repository, mapper);
 
@@ -50,16 +57,16 @@ class TaskServicePermissionsTest {
         UpdateTaskRequest update = updateRequest(entity, assignedUserId, "Changed title");
 
         if (allowed) {
-            when(repository.save(entity)).thenReturn(entity);
-            assertEquals("Changed title", service.updateTask(10L, update, user).title());
-            verify(repository).save(entity);
+            Mockito.when(repository.save(entity)).thenReturn(entity);
+            Assertions.assertEquals("Changed title", service.updateTask(10L, update, user).title());
+            Mockito.verify(repository).save(entity);
         } else {
-            assertThrows(AccessDeniedException.class, () -> service.updateTask(10L, update, user));
-            assertEquals("Original title", entity.getTitle());
-            assertEquals(assignedUserId, entity.getAssignedUserId());
+            Assertions.assertThrows(AccessDeniedException.class, () -> service.updateTask(10L, update, user));
+            Assertions.assertEquals("Original title", entity.getTitle());
+            Assertions.assertEquals(assignedUserId, entity.getAssignedUserId());
         }
-        verify(repository).findById(10L);
-        verifyNoMoreInteractions(repository);
+        Mockito.verify(repository).findById(10L);
+        Mockito.verifyNoMoreInteractions(repository);
     }
 
     @ParameterizedTest
@@ -72,12 +79,12 @@ class TaskServicePermissionsTest {
 
         if (allowed) {
             service.deleteTask(10L, user);
-            verify(repository).deleteById(10L);
+            Mockito.verify(repository).deleteById(10L);
         } else {
-            assertThrows(AccessDeniedException.class, () -> service.deleteTask(10L, user));
+            Assertions.assertThrows(AccessDeniedException.class, () -> service.deleteTask(10L, user));
         }
-        verify(repository).findById(10L);
-        verifyNoMoreInteractions(repository);
+        Mockito.verify(repository).findById(10L);
+        Mockito.verifyNoMoreInteractions(repository);
     }
 
     @ParameterizedTest
@@ -85,17 +92,17 @@ class TaskServicePermissionsTest {
     void reassignedCreatorIsDeniedBeforeUpdateStatusValidation(TaskStatus status) {
         TaskEntity entity = task(5L, 9L);
         entity.setStatus(status);
-        assertThrows(AccessDeniedException.class,
+        Assertions.assertThrows(AccessDeniedException.class,
                 () -> service.updateTask(10L, updateRequest(entity, 9L, "Changed title"), user(Role.EMPLOYEE)));
-        verify(repository).findById(10L);
-        verifyNoMoreInteractions(repository);
+        Mockito.verify(repository).findById(10L);
+        Mockito.verifyNoMoreInteractions(repository);
     }
 
     @ParameterizedTest
     @CsvSource(value = {"9", "NULL"}, nullValues = "NULL")
     void reassignedCreatorStillCannotViewTask(Long assignee) {
         task(5L, assignee);
-        assertThrows(AccessDeniedException.class,
+        Assertions.assertThrows(AccessDeniedException.class,
                 () -> service.getTaskById(user(Role.EMPLOYEE), 10L));
     }
 
@@ -103,12 +110,12 @@ class TaskServicePermissionsTest {
     @EnumSource(value = Role.class, names = {"MANAGER", "ADMIN"})
     void managerAndAdminCanReassignTask(Role role) {
         TaskEntity entity = task(5L, 5L);
-        when(repository.save(entity)).thenReturn(entity);
+        Mockito.when(repository.save(entity)).thenReturn(entity);
 
         service.updateTask(10L, updateRequest(entity, 9L, "Changed title"), user(role));
 
-        assertEquals(9L, entity.getAssignedUserId());
-        verify(repository).save(entity);
+        Assertions.assertEquals(9L, entity.getAssignedUserId());
+        Mockito.verify(repository).save(entity);
     }
 
     @ParameterizedTest
@@ -116,16 +123,16 @@ class TaskServicePermissionsTest {
     void employeeCannotReassignOrUnassignOwnTask(Long newAssigneeId) {
         TaskEntity entity = task(5L, 5L);
 
-        assertThrows(AccessDeniedException.class,
+        Assertions.assertThrows(AccessDeniedException.class,
                 () -> service.updateTask(
                         10L,
                         updateRequest(entity, newAssigneeId, "Changed title"),
                         user(Role.EMPLOYEE)
                 ));
 
-        assertEquals(5L, entity.getAssignedUserId());
-        verify(repository).findById(10L);
-        verifyNoMoreInteractions(repository);
+        Assertions.assertEquals(5L, entity.getAssignedUserId());
+        Mockito.verify(repository).findById(10L);
+        Mockito.verifyNoMoreInteractions(repository);
     }
 
     private TaskEntity task(Long creatorId, Long assignedUserId) {
@@ -135,7 +142,7 @@ class TaskServicePermissionsTest {
         entity.setCreatorId(creatorId);
         entity.setAssignedUserId(assignedUserId);
         entity.setStatus(TaskStatus.CREATED);
-        when(repository.findById(10L)).thenReturn(Optional.of(entity));
+        Mockito.when(repository.findById(10L)).thenReturn(Optional.of(entity));
         return entity;
     }
 

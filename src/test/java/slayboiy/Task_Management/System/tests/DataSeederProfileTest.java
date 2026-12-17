@@ -1,4 +1,10 @@
-package slayboiy.Task_Management.System.user;
+package slayboiy.Task_Management.System.tests;
+
+import org.assertj.core.api.Assertions;
+import org.mockito.Mockito;
+
+import slayboiy.Task_Management.System.user.DataSeeder;
+import slayboiy.Task_Management.System.user.UserRepository;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;

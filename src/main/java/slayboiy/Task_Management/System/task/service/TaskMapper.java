@@ -1,6 +1,8 @@
-package slayboiy.Task_Management.System.task;
+package slayboiy.Task_Management.System.task.service;
 
 import org.springframework.stereotype.Component;
+import slayboiy.Task_Management.System.task.Task;
+import slayboiy.Task_Management.System.task.persistence.TaskEntity;
 
 @Component
 public class TaskMapper {

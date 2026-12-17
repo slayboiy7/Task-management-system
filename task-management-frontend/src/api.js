@@ -66,6 +66,12 @@ export const fetchTasks = (status = null, pageNumber = 0, pageSize = 5, extraFil
   if (extraFilters.assignedUserId) {
     params.append('assignedUserId', extraFilters.assignedUserId);
   }
+  if (extraFilters.from) {
+    params.append('from', extraFilters.from);
+  }
+  if (extraFilters.to) {
+    params.append('to', extraFilters.to);
+  }
   return api.get(`/api/tasks?${params.toString()}`);
 };
 export const fetchTaskById = (id) => api.get(`/api/tasks/${id}`);
@@ -76,5 +82,6 @@ export const updateTask = (id, task) => api.put(`/api/tasks/${id}`, task);
 export const deleteTask = (id) => api.delete(`/api/tasks/${id}`);
 export const startTask = (id) => api.post(`/api/tasks/${id}/start`);
 export const completeTask = (id) => api.post(`/api/tasks/${id}/complete`);
+export const reopenTask = (id) => api.post(`/api/tasks/${id}/reopen`);
 
 export default api;
